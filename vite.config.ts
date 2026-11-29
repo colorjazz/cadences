@@ -20,7 +20,26 @@ export default defineConfig(({ mode }) => {
     },
   };
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [
+      react(),
+      tailwindcss(),
+      {
+        // Le jeton Firebase sert à la fonction Netlify; Google ne doit pas le recevoir en développement.
+        name: 'retirer-jeton-gemini',
+        configureServer(server) {
+          server.middlewares.use((req, _res, next) => {
+            if (req.url?.startsWith('/api/gemini')) delete req.headers.authorization;
+            next();
+          });
+        },
+        configurePreviewServer(server) {
+          server.middlewares.use((req, _res, next) => {
+            if (req.url?.startsWith('/api/gemini')) delete req.headers.authorization;
+            next();
+          });
+        },
+      },
+    ],
     resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
     server: { port: Number(env.PORT) || 5173, host: '0.0.0.0', proxy: geminiProxy },
     preview: { port: Number(env.PORT) || 4173, host: '0.0.0.0', proxy: geminiProxy },

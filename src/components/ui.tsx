@@ -33,13 +33,13 @@ export function Button({
   return (
     <button
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40',
-        size === 'sm' && 'h-8 px-3 text-xs',
-        size === 'md' && 'h-10 px-4 text-sm',
+        'inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-[colors,transform] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40',
+        size === 'sm' && 'h-9 px-3 text-xs',
+        size === 'md' && 'h-11 px-4 text-sm sm:h-10',
         size === 'lg' && 'h-12 px-5 text-[15px]',
         variant === 'primary' && 'bg-accent text-accent-ink hover:brightness-110',
         variant === 'secondary' && 'border border-line bg-surface-2 text-ink hover:border-faint',
-        variant === 'ghost' && 'text-muted hover:bg-surface-2 hover:text-ink',
+        variant === 'ghost' && 'text-muted hover:bg-surface-2 hover:text-ink active:bg-surface-2',
         variant === 'danger' && 'border border-bad/40 text-bad hover:bg-bad/10',
         className,
       )}
@@ -97,12 +97,13 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
       <div
         role="dialog"
         aria-label={title}
-        className={cn('rise max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-line bg-surface p-5 sm:rounded-3xl', wide ? 'sm:max-w-3xl' : 'sm:max-w-lg')}
+        className={cn('rise max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl border border-line bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-3xl', wide ? 'sm:max-w-3xl' : 'sm:max-w-lg')}
         onMouseDown={(e) => e.stopPropagation()}
       >
+        <div className="mx-auto -mt-2 mb-3 h-1 w-10 rounded-full bg-line sm:hidden" />
         <div className="mb-4 flex items-center justify-between gap-4">
           <h3 className="font-display text-lg font-semibold tracking-tight">{title}</h3>
-          <button onClick={onClose} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-ink" aria-label="Fermer">
+          <button onClick={onClose} className="-mr-1.5 rounded-lg p-2.5 text-muted hover:bg-surface-2 hover:text-ink" aria-label="Fermer">
             <X size={18} />
           </button>
         </div>
@@ -126,7 +127,7 @@ export function Field({ label, children, hint }: { label: string; children: Reac
 }
 
 export const inputCls =
-  'h-10 w-full rounded-xl border border-line bg-surface-2 px-3 text-sm text-ink outline-none placeholder:text-faint focus:border-accent/60';
+  'h-11 w-full rounded-xl border border-line bg-surface-2 px-3 text-sm text-ink sm:h-10 outline-none placeholder:text-faint focus:border-accent/60';
 
 export function Segmented<T extends string>({ value, options, onChange, className }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; className?: string }) {
   return (
@@ -135,7 +136,7 @@ export function Segmented<T extends string>({ value, options, onChange, classNam
         <button
           key={o.value}
           onClick={() => onChange(o.value)}
-          className={cn('rounded-[10px] px-3 py-1.5 text-xs font-medium transition-colors', value === o.value ? 'bg-ink text-bg' : 'text-muted hover:text-ink')}
+          className={cn('min-h-9 rounded-[10px] px-3 py-2 text-xs font-medium transition-colors sm:min-h-0 sm:py-1.5', value === o.value ? 'bg-ink text-bg' : 'text-muted hover:text-ink')}
         >
           {o.label}
         </button>
@@ -150,7 +151,7 @@ export function Chip({ active, onClick, children, color }: { active?: boolean; o
       type="button"
       onClick={onClick}
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+        'inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors',
         active ? 'border-transparent bg-ink text-bg' : 'border-line text-muted hover:text-ink',
       )}
       style={active && color ? { background: color, color: '#111' } : undefined}

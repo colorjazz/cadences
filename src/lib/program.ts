@@ -2,7 +2,7 @@ import { addDays, parseISO } from 'date-fns';
 import { GOAL_BY_ID } from '@/data/goals';
 import { EXERCISE_BY_ID } from '@/data/library';
 import type { AppState, GoalId, Level, Member, Session, WorkoutItem, WorkoutTemplate } from './types';
-import { dayKey, uid } from './utils';
+import { dayKey } from './utils';
 
 interface Slot {
   id: string;
@@ -144,7 +144,8 @@ export function planAhead(state: AppState, memberId: string, from: string, weeks
     const slot = split[idx % split.length]!;
     idx++;
     added.push({
-      id: uid(),
+      // Identifiant déterministe : deux téléphones qui planifient en même temps ne créent pas de doublons.
+      id: `auto-${memberId}-${key}`,
       memberId,
       date: key,
       templateId: programTemplateId(member.goalId, slot, member.level, member.platine),

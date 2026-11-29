@@ -11,8 +11,6 @@ const SCOPES = [
   'playlist-modify-private',
   'playlist-modify-public',
   'user-library-read',
-  'user-read-playback-state',
-  'user-modify-playback-state',
   'user-read-recently-played',
 ].join(' ');
 
@@ -117,7 +115,7 @@ export interface SpEpisode {
   show: { id: string; name: string };
 }
 
-export const spotifyMe = (m: string) => api<{ display_name: string; product: string }>(m, '/me');
+export const spotifyMe = (m: string) => api<{ display_name: string }>(m, '/me');
 
 export async function myPlaylists(m: string) {
   const r = await api<{ items: SpPlaylist[] }>(m, '/me/playlists?limit=50');
@@ -144,10 +142,6 @@ export async function newEpisodes(m: string, days = 14): Promise<SpEpisode[]> {
     }),
   );
   return lists.flat().sort((a, b) => b.release_date.localeCompare(a.release_date));
-}
-
-export async function playContext(m: string, uri: string) {
-  await api(m, '/me/player/play', { method: 'PUT', body: JSON.stringify(uri.includes(':episode:') || uri.includes(':track:') ? { uris: [uri] } : { context_uri: uri }) });
 }
 
 export function parseSpotifyUrl(input: string): { kind: 'playlist' | 'album' | 'show' | 'episode' | 'track'; id: string } | null {

@@ -1,0 +1,45 @@
+rules_version = '2';
+
+// Règles de sécurité : chaque famille ne voit que ses propres données.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isMember(familyId) {
+      return signedIn()
+        && request.auth.uid in get(/databases/$(database)/documents/families/$(familyId)).data.uids;
+    }
+
+    // Profil du compte : seulement la personne elle-même.
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Codes d'invitation : lecture d'un code précis (pas de liste), création par un membre.
+    match /joinCodes/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn() && isMember(request.resource.data.familyId);
+      allow delete: if signedIn() && isMember(resource.data.familyId);
+    }
+
+    match /families/{familyId} {
+      allow create: if signedIn() && request.resource.data.uids == [request.auth.uid];
+      allow read: if signedIn() && request.auth.uid in resource.data.uids;
+      // Un membre peut tout modifier; quelqu'un qui a le code peut seulement s'ajouter lui-même.
+      allow update: if signedIn() && (
+        request.auth.uid in resource.data.uids
+        || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uids'])
+          && request.resource.data.uids.hasAll(resource.data.uids)
+          && request.resource.data.uids.size() == resource.data.uids.size() + 1
+          && request.auth.uid in request.resource.data.uids
+        )
+      );
+
+      match /{collection}/{docId} {
+        allow read, write: if isMember(familyId);
+      }
+    }
+  }
+}

@@ -63,3 +63,35 @@ textarea {
 .rise {
   animation: rise 0.25s ease-out both;
 }
+
+/* ---------- Téléphones ---------- */
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+button,
+a,
+label,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+button {
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* iOS agrandit la page si un champ a une police de moins de 16 px. */
+@media (max-width: 639px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+/* En mode installé (écran d'accueil), on évite l'effet élastique qui recharge la page. */
+@media (display-mode: standalone) {
+  body {
+    overscroll-behavior-y: none;
+  }
+}

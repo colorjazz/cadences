@@ -1,29 +1,42 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Shell } from '@/components/Shell';
 import { useRoute } from '@/lib/router';
 import { useApp, useCurrentMember } from '@/lib/store';
 import { handleSpotifyRedirect } from '@/lib/spotify';
+import { useCloud } from '@/lib/cloud';
+import { CloudGate, Splash } from '@/pages/CloudGate';
 import { Onboarding, WhoIsTraining } from '@/pages/Onboarding';
 import { HomePage } from '@/pages/Home';
-import { CalendarPage } from '@/pages/Calendar';
-import { WorkoutsPage } from '@/pages/Workouts';
-import { SessionPage } from '@/pages/SessionRun';
-import { HealthPage } from '@/pages/Health';
-import { FamilyPage } from '@/pages/Family';
-import { ProgressPage } from '@/pages/Progress';
-import { CoachPage } from '@/pages/Coach';
-import { MusicPage } from '@/pages/Music';
-import { ProfilePage } from '@/pages/Profile';
+
+// Chargement à la demande : le téléphone ne télécharge que l'écran ouvert.
+const CalendarPage = lazy(() => import('@/pages/Calendar').then((m) => ({ default: m.CalendarPage })));
+const WorkoutsPage = lazy(() => import('@/pages/Workouts').then((m) => ({ default: m.WorkoutsPage })));
+const SessionPage = lazy(() => import('@/pages/SessionRun').then((m) => ({ default: m.SessionPage })));
+const HealthPage = lazy(() => import('@/pages/Health').then((m) => ({ default: m.HealthPage })));
+const FamilyPage = lazy(() => import('@/pages/Family').then((m) => ({ default: m.FamilyPage })));
+const ProgressPage = lazy(() => import('@/pages/Progress').then((m) => ({ default: m.ProgressPage })));
+const CoachPage = lazy(() => import('@/pages/Coach').then((m) => ({ default: m.CoachPage })));
+const MusicPage = lazy(() => import('@/pages/Music').then((m) => ({ default: m.MusicPage })));
+const ProfilePage = lazy(() => import('@/pages/Profile').then((m) => ({ default: m.ProfilePage })));
 
 export default function App() {
-  const s = useApp();
-  const me = useCurrentMember();
-  const [page, param] = useRoute();
+  const cloud = useCloud();
   useEffect(() => {
     handleSpotifyRedirect().catch(() => undefined);
   }, []);
+  return (
+    <CloudGate status={cloud}>
+      <Main local={cloud.phase === 'off'} />
+    </CloudGate>
+  );
+}
 
-  if (s.members.length === 0) return <Onboarding />;
+function Main({ local }: { local: boolean }) {
+  const s = useApp();
+  const me = useCurrentMember();
+  const [page, param] = useRoute();
+
+  if (local && s.members.length === 0) return <Onboarding />;
   if (!me) return <WhoIsTraining />;
 
   const content = (() => {
@@ -40,5 +53,9 @@ export default function App() {
       default: return <HomePage me={me} />;
     }
   })();
-  return <Shell>{content}</Shell>;
+  return (
+    <Shell>
+      <Suspense fallback={<Splash />}>{content}</Suspense>
+    </Shell>
+  );
 }

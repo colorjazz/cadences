@@ -1,50 +1,107 @@
 # Cadence — entraînement en famille
 
-Application web (React + Vite + TypeScript + Tailwind) qui donne à chaque membre de la famille son propre programme pour les machines d’Éconofitness et un aperçu de la progression des autres.
+Application web pour téléphone (Android et iPhone) qui donne à chaque membre de la famille son propre programme pour les machines d’Éconofitness et un aperçu de la progression des autres.
 
-## Démarrer
-
-```bash
-npm install
-cp .env.example .env   # puis remplir les clés (facultatif)
-npm run dev
-```
-
-Au premier lancement : « Créer ma famille » ou « Explorer avec une famille de démonstration » (4 membres, 9 semaines d’historique).
+Elle s’installe sur l’écran d’accueil comme une app, fonctionne sans réseau au gym et synchronise les données de toute la famille avec Firebase.
 
 ## Fonctions
 
-- **Programme selon l’objectif** (perte de poids, masse, force, endurance, tonification, santé) et le niveau, planifié automatiquement sur les jours choisis. Zone Platine incluse pour les membres Platine/Extra.
-- **Bibliothèque de 46 exercices** Éconofitness (machines guidées, poulies, haltères, Smith, Zone Platine, cardio) avec une illustration du début et de la fin du mouvement, les consignes et l’erreur fréquente.
-- **Calendrier mensuel** : flamme sur les jours complétés, séances prévues et manquées, vue « Moi » ou « Famille ».
-- **Invitations** : planifier une séance à une date future et inviter des membres ; ils reçoivent une notification avec Accepter / Décliner, et la séance s’ajoute à leur calendrier.
-- **Séance guidée** : ressenti et énergie avant, charges et répétitions par série (suggestion de +5 lb quand la cible est atteinte), minuterie de repos, « avec qui », ressenti et effort après, puis célébration.
-- **Entraînements personnalisés** : création, modification, copie d’une séance du programme ou d’un membre de la famille.
-- **Santé** : poids, sommeil, fréquence cardiaque au repos, tension, stress, courbatures, graphiques. Le poids n’est partagé que si le membre l’autorise.
-- **Progression** : niveaux et barre d’expérience, séries hebdomadaires (semaines consécutives où l’objectif est atteint), 20 badges.
-- **Coach IA (Gemini)** : conversation, analyse de progression, génération d’entraînements à partir des machines du gym. Des recommandations locales fonctionnent sans clé.
-- **Spotify** : listes associées à un type de séance et jouées pendant l’entraînement (lecteur intégré, aucune clé requise), suggestions de listes, et avec un compte connecté : vos listes, création de liste, nouveaux épisodes des balados suivis.
+- **Accueil** : calendrier du mois (flamme sur chaque jour où un entraînement est fait), séance du jour avec un bouton Commencer, progression de la semaine.
+- **Programme selon l’objectif** (perte de poids, masse, force, endurance, tonification, santé) et le niveau, planifié sur les jours choisis. Zone Platine pour les membres Platine/Extra.
+- **46 exercices Éconofitness** avec illustration du mouvement, consignes et erreur fréquente.
+- **Invitations** : planifier une séance et inviter des membres ; ils reçoivent la notification sur leur téléphone et acceptent ou déclinent.
+- **Séance guidée** : ressenti avant/après, charges et répétitions, minuterie de repos, écran qui reste allumé, « avec qui ».
+- **Entraînements personnalisés**, **santé** (poids, sommeil, pouls, tension, stress), **badges**, **séries**, **coach IA** (Gemini), **Spotify**.
 
-## Clés (fichier `.env`)
+## Mise en ligne pas à pas
 
-| Variable | Rôle |
+Le site est hébergé sur Netlify et se met à jour à chaque `git push` sur `main`. Sans Firebase, chaque téléphone garde ses propres données. Les étapes ci-dessous activent le stockage partagé.
+
+### 1. Créer le projet Firebase (gratuit)
+
+1. Aller sur https://console.firebase.google.com et cliquer **Créer un projet** (ex. `cadence-famille`). Google Analytics n’est pas nécessaire.
+2. Menu **Build > Authentication > Commencer**, onglet **Sign-in method**, activer **Adresse e-mail/Mot de passe**.
+3. Toujours dans Authentication, onglet **Paramètres > Domaines autorisés** : ajouter `cadencesapp.netlify.app`.
+4. Menu **Build > Firestore Database > Créer une base de données**. Emplacement : `northamerica-northeast1 (Montréal)`. Démarrer en **mode production**.
+5. Dans Firestore, onglet **Règles** : remplacer tout le contenu par celui du fichier [`firestore.rules`](firestore.rules) de ce dépôt, puis **Publier**.
+6. Roue dentée **Paramètres du projet > Général > Vos applications** : cliquer l’icône **Web** (`</>`), donner un nom, ne pas cocher Hosting. Firebase affiche un bloc `firebaseConfig` : garder `apiKey`, `authDomain`, `projectId` et `appId` pour l’étape 3.
+
+### 2. Obtenir la clé Gemini (coach IA)
+
+1. Aller sur https://aistudio.google.com/apikey et cliquer **Create API key**.
+2. Copier la clé. Elle reste secrète : elle ira seulement dans Netlify, jamais dans le code.
+
+### 3. Configurer Netlify
+
+Dans Netlify : **Site configuration > Environment variables > Add a variable**. Ajouter :
+
+| Variable | Valeur |
 | --- | --- |
-| `GEMINI_API_KEY` | Clé Google AI Studio. Elle reste côté serveur : le navigateur appelle `/api/gemini`, relayé par Vite. |
-| `VITE_GEMINI_MODEL` | Modèle utilisé (défaut `gemini-flash-latest`). |
-| `VITE_SPOTIFY_CLIENT_ID` | Client ID d’une app créée sur developer.spotify.com. Déclarer l’URL de l’app (ex. `http://127.0.0.1:5173/`) comme Redirect URI. Tant que l’app Spotify est en mode développement, chaque compte de la famille doit être ajouté dans « User Management ». |
+| `VITE_FIREBASE_API_KEY` | `apiKey` de l’étape 1.6 |
+| `VITE_FIREBASE_AUTH_DOMAIN` | `authDomain` |
+| `VITE_FIREBASE_PROJECT_ID` | `projectId` |
+| `VITE_FIREBASE_APP_ID` | `appId` |
+| `FIREBASE_PROJECT_ID` | le même `projectId` (sert à réserver le coach IA aux membres connectés) |
+| `GEMINI_API_KEY` | la clé de l’étape 2 |
 
-## Limites actuelles
+Puis **Deploys > Trigger deploy > Deploy site**. Les variables `VITE_…` sont lues au moment de la construction : il faut redéployer après chaque changement.
 
-- Les données sont stockées **dans le navigateur** (localStorage) : la famille partage un appareil (sélecteur de profil) ou transfère les données par Export / Import. Pour synchroniser plusieurs téléphones, il faudra brancher une base partagée (Firebase ou Supabase) derrière `src/lib/store.ts`.
-- Les notifications sont internes à l’app, plus une notification de l’appareil si elle est autorisée ; de vraies notifications push entre téléphones demandent aussi ce serveur.
-- Le proxy Gemini n’existe qu’avec `npm run dev` / `npm run preview`. Pour un hébergement statique, il faut une petite fonction serveur équivalente.
-- Les illustrations ont été générées par IA (`npm run images` les régénère) ; elles sont indicatives.
+### 4. Premier lancement
+
+1. Sur ton téléphone, ouvrir https://cadencesapp.netlify.app et **Créer un compte**.
+2. **Créer la famille**. Si ce téléphone contenait déjà des données (ex. ton profil), coche « Mettre en ligne les données de ce téléphone ».
+3. Dans **Plus > Mon profil**, le **code de famille** (6 caractères) s’affiche avec un bouton Partager.
+4. Chaque membre ouvre le lien, crée son compte, choisit **Rejoindre avec un code**, puis crée son profil (ou choisit son profil s’il existait déjà).
+
+### 5. Installer sur l’écran d’accueil
+
+- **Android (Chrome)** : bouton **Installer** sur l’accueil de l’app, ou menu ⋮ > **Ajouter à l’écran d’accueil**.
+- **iPhone (Safari)** : bouton **Partager** > **Sur l’écran d’accueil**. Sur iPhone, les notifications ne fonctionnent que depuis l’app installée (iOS 16.4 ou plus récent).
+
+### 6. Spotify (facultatif)
+
+1. https://developer.spotify.com/dashboard > **Create app**. Redirect URI : `https://cadencesapp.netlify.app/`. Cocher **Web API**.
+2. Copier le **Client ID** dans la variable Netlify `VITE_SPOTIFY_CLIENT_ID`, puis redéployer.
+3. Tant que l’app Spotify est en mode développement, ajouter le courriel Spotify de chaque membre dans **User Management**.
+
+Sans cette étape, on peut quand même coller des liens de listes Spotify ; elles jouent dans le lecteur intégré.
+
+## Développement
+
+```bash
+npm install
+cp .env.example .env
+npm run dev
+```
+
+Pour tester sans vrai projet Firebase, avec les émulateurs (Java requis) :
+
+```bash
+npx firebase-tools emulators:start --only auth,firestore --project demo-cadence
+```
+
+```bash
+VITE_FIREBASE_API_KEY=demo VITE_FIREBASE_PROJECT_ID=demo-cadence VITE_FIREBASE_EMULATOR=1 npm run dev
+```
+
+## Comment les données sont stockées
+
+- `families/{id}` : nom, code d’invitation, comptes membres.
+- `families/{id}/members|sessions|invitations|notifications|health|templates|playlists|unlocked/{id}` : un document par élément, pour que deux téléphones puissent écrire en même temps.
+- Firestore garde une copie sur le téléphone : l’app fonctionne sans réseau et se synchronise ensuite.
+- Les règles (`firestore.rules`) empêchent une famille de lire les données d’une autre.
+
+## Limites connues
+
+- Les notifications arrivent quand l’app est ouverte (ou en arrière-plan récent). Recevoir une invitation app fermée demande des notifications push (Firebase Cloud Messaging) : prochaine étape possible.
+- Les illustrations des exercices ont été générées par IA (`npm run images` pour les régénérer) ; elles sont indicatives.
 
 ## Structure
 
-- `src/data/exercises.json` — exercices et machines
+- `src/lib/cloud.ts` — Firebase : comptes, famille, synchronisation
+- `src/lib/store.ts` — état de l’app, invitations, notifications
 - `src/lib/program.ts` — génération du programme et planification
 - `src/lib/gamification.ts` — XP, niveaux, séries, badges
-- `src/lib/store.ts` — état, invitations, notifications, persistance
-- `src/lib/ai.ts`, `src/lib/spotify.ts` — intégrations
+- `netlify/functions/gemini.mts` — relais sécurisé vers Gemini
+- `public/sw.js`, `public/manifest.webmanifest` — installation et mode hors ligne
 - `src/pages/*` — écrans

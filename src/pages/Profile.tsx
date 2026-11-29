@@ -1,4 +1,6 @@
-import { Bell, Download, Plus, RotateCcw, Trash2, Upload } from 'lucide-react';
+import { Bell, Copy, Download, LogOut, Plus, RefreshCw, RotateCcw, Share2, Trash2, Upload } from 'lucide-react';
+import { cloudEnabled, logOut, regenerateCode, useCloud } from '@/lib/cloud';
+import { InstallCard } from '@/components/InstallCard';
 import { useState } from 'react';
 import { GOAL_BY_ID, LEVEL_LABEL } from '@/data/goals';
 import { buildDemo } from '@/lib/demo';
@@ -11,6 +13,8 @@ export function ProfilePage({ me }: { me: Member }) {
   const s = useApp();
   const [adding, setAdding] = useState(false);
   const [saved, setSaved] = useState(false);
+  const cloud = useCloud();
+  const [copied, setCopied] = useState(false);
   const [perm, setPerm] = useState(typeof Notification !== 'undefined' ? Notification.permission : 'unsupported');
 
   const exportData = () => {
@@ -20,7 +24,8 @@ export function ProfilePage({ me }: { me: Member }) {
     a.download = `cadence-famille-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
   };
-  const importData = (file: File) => file.text().then((t) => replaceState(JSON.parse(t) as AppState));
+  const importData = (file: File) =>
+    confirm('Remplacer les données actuelles par celles du fichier?') && file.text().then((t) => replaceState({ ...(JSON.parse(t) as AppState), currentMemberId: me.id }));
 
   return (
     <div className="space-y-6">
@@ -40,6 +45,29 @@ export function ProfilePage({ me }: { me: Member }) {
           />
         </Card>
         <div className="space-y-6">
+          {cloud.phase === 'pret' && (
+            <Card className="p-5">
+              <SectionTitle title={cloud.family.name} sub="Partage ce code pour que les autres membres rejoignent la famille sur leur téléphone." />
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-surface-2 px-4 py-3">
+                <span className="font-mono text-2xl font-semibold tracking-[0.3em]">{cloud.family.joinCode}</span>
+                <div className="flex gap-1">
+                  <button className="rounded-lg p-2.5 text-muted active:bg-surface" aria-label="Copier le code" onClick={() => navigator.clipboard?.writeText(cloud.family.joinCode).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}><Copy size={17} /></button>
+                  {'share' in navigator && (
+                    <button className="rounded-lg p-2.5 text-muted active:bg-surface" aria-label="Partager le code" onClick={() => navigator.share({ title: 'Cadence', text: `Rejoins notre famille sur Cadence : ${location.origin} avec le code ${cloud.family.joinCode}` }).catch(() => undefined)}><Share2 size={17} /></button>
+                  )}
+                </div>
+              </div>
+              {copied && <p className="mt-2 text-xs text-ok">Code copié.</p>}
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
+                <span>Connecté : {cloud.user.email}</span>
+                <div className="flex gap-1">
+                  <Button size="sm" variant="ghost" onClick={() => confirm('Créer un nouveau code? L’ancien ne fonctionnera plus.') && regenerateCode()}><RefreshCw size={13} /> Nouveau code</Button>
+                  <Button size="sm" variant="ghost" onClick={() => logOut()}><LogOut size={13} /> Déconnexion</Button>
+                </div>
+              </div>
+            </Card>
+          )}
+          <InstallCard />
           <Card className="p-5">
             <SectionTitle title="Membres de la famille" action={<Button size="sm" onClick={() => setAdding(true)}><Plus size={14} /> Ajouter</Button>} />
             <div className="divide-y divide-line">
@@ -67,15 +95,15 @@ export function ProfilePage({ me }: { me: Member }) {
             </Button>
           </Card>
           <Card className="space-y-3 p-5">
-            <SectionTitle title="Données" sub="Stockées sur cet appareil. Exporte-les pour les transférer." />
+            <SectionTitle title="Données" sub={cloudEnabled ? 'Enregistrées en ligne et synchronisées sur les téléphones de la famille.' : 'Stockées sur cet appareil seulement. Exporte-les pour les transférer.'} />
             <div className="flex flex-wrap gap-2">
               <Button size="sm" onClick={exportData}><Download size={14} /> Exporter</Button>
               <label className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-xl border border-line bg-surface-2 px-3 text-xs font-medium hover:border-faint">
                 <Upload size={14} /> Importer
                 <input type="file" accept="application/json" className="hidden" onChange={(e) => e.target.files?.[0] && importData(e.target.files[0])} />
               </label>
-              <Button size="sm" variant="ghost" onClick={() => confirm('Remplacer toutes les données par la famille de démonstration?') && replaceState(buildDemo())}><RotateCcw size={14} /> Démo</Button>
-              <Button size="sm" variant="danger" onClick={() => confirm('Tout effacer? Cette action est irréversible.') && resetAll()}><Trash2 size={14} /> Tout effacer</Button>
+              {!cloudEnabled && <Button size="sm" variant="ghost" onClick={() => confirm('Remplacer toutes les données par la famille de démonstration?') && replaceState(buildDemo())}><RotateCcw size={14} /> Démo</Button>}
+              <Button size="sm" variant="danger" onClick={() => confirm(cloudEnabled ? 'Effacer les données de toute la famille, sur tous les téléphones? Cette action est irréversible.' : 'Tout effacer? Cette action est irréversible.') && resetAll()}><Trash2 size={14} /> Tout effacer</Button>
             </div>
           </Card>
         </div>

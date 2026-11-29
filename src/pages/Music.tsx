@@ -1,10 +1,10 @@
-import { ExternalLink, Link2, Loader2, LogOut, Music2, Play, Plus, Podcast, Sparkles, Trash2 } from 'lucide-react';
+import { ExternalLink, Link2, Loader2, LogOut, Music2, Plus, Podcast, Sparkles, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GOAL_BY_ID } from '@/data/goals';
 import { suggestMusicQueries } from '@/lib/ai';
 import { memberProgram, templateById } from '@/lib/program';
 import {
-  createPlaylist, embedUrl, isSpotifyConnected, myPlaylists, newEpisodes, parseSpotifyUrl, playContext, searchPlaylists, searchUrl,
+  createPlaylist, embedUrl, isSpotifyConnected, myPlaylists, newEpisodes, parseSpotifyUrl, searchPlaylists, searchUrl,
   spotifyConfigured, spotifyLogin, spotifyLogout, spotifyMe, type SpEpisode, type SpPlaylist,
 } from '@/lib/spotify';
 import { addPlaylist, removePlaylist, useApp } from '@/lib/store';
@@ -18,7 +18,7 @@ export function MusicPage({ me }: { me: Member }) {
   const s = useApp();
   const configured = spotifyConfigured();
   const [connected, setConnected] = useState(() => isSpotifyConnected(me.id));
-  const [profile, setProfile] = useState<{ display_name: string; product: string } | null>(null);
+  const [profile, setProfile] = useState<{ display_name: string } | null>(null);
   const [lists, setLists] = useState<SpPlaylist[]>([]);
   const [episodes, setEpisodes] = useState<SpEpisode[] | null>(null);
   const [results, setResults] = useState<SpPlaylist[]>([]);
@@ -90,7 +90,7 @@ export function MusicPage({ me }: { me: Member }) {
           <p className="font-medium">{connected ? `Spotify connecté${profile ? ` · ${profile.display_name}` : ''}` : 'Spotify'}</p>
           <p className="text-xs text-muted">
             {connected
-              ? profile?.product === 'premium' ? 'Premium : tu peux lancer la lecture sur ton appareil actif.' : 'Lecture via le lecteur intégré.'
+              ? 'Tes listes et tes balados sont disponibles ci-dessous.'
               : configured ? 'Connecte ton compte pour voir tes listes, créer des listes et suivre tes balados.' : 'Mode sans connexion : colle des liens Spotify ci-dessous. Pour la connexion complète, ajoute VITE_SPOTIFY_CLIENT_ID (voir le README).'}
           </p>
         </div>
@@ -120,7 +120,7 @@ export function MusicPage({ me }: { me: Member }) {
                   <p className="truncate text-sm font-medium">{p.name}</p>
                   <p className="text-xs text-muted">{p.tag}</p>
                 </div>
-                {connected && profile?.product === 'premium' && <Button size="sm" variant="ghost" onClick={() => playContext(me.id, `spotify:${p.kind}:${p.spotifyId}`).catch(() => setErr('Ouvre Spotify sur un appareil pour lancer la lecture.'))}><Play size={14} /></Button>}
+                <a href={p.url} target="_blank" rel="noreferrer" className="rounded p-2 text-faint hover:text-ink" aria-label="Ouvrir dans Spotify"><ExternalLink size={14} /></a>
                 <button className="rounded p-1.5 text-faint hover:text-bad" onClick={() => removePlaylist(p.id)} aria-label="Retirer"><Trash2 size={14} /></button>
               </div>
               <iframe title={p.name} src={embedUrl(p.kind, p.spotifyId)} className="h-[152px] w-full border-0" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" />

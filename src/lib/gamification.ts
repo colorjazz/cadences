@@ -174,6 +174,7 @@ export function syncBadges(state: AppState): AppState {
   for (const m of state.members) {
     const stats = memberStats(state, m.id);
     const mine = { ...(unlocked[m.id] ?? {}) };
+    let memberChanged = false;
     for (const b of BADGES) {
       if (mine[b.id]) continue;
       const [cur, goal] = b.progress(stats, state.members.length);
@@ -181,6 +182,7 @@ export function syncBadges(state: AppState): AppState {
       if (cur >= goal) {
         mine[b.id] = new Date().toISOString();
         changed = true;
+        memberChanged = true;
         notifications.unshift({
           id: `badge-${m.id}-${b.id}`,
           memberId: m.id,
@@ -192,7 +194,8 @@ export function syncBadges(state: AppState): AppState {
         });
       }
     }
-    unlocked[m.id] = mine;
+    // On ne crée un nouvel objet que si quelque chose a changé (évite des écritures inutiles).
+    if (memberChanged) unlocked[m.id] = mine;
   }
   return changed ? { ...state, unlocked, notifications } : state;
 }

@@ -5,6 +5,7 @@ import type { AppState, Member, MuscleGroup, WorkoutTemplate } from './types';
 import { memberStats } from './gamification';
 import { templateById } from './program';
 import { dayKey, uid } from './utils';
+import { idToken } from './cloud';
 
 const MODEL = import.meta.env.VITE_GEMINI_MODEL || 'gemini-flash-latest';
 
@@ -111,9 +112,10 @@ export interface ChatMessage {
 }
 
 async function gemini(system: string, messages: ChatMessage[], json = false): Promise<string> {
+  const token = await idToken();
   const res = await fetch(`/api/gemini/models/${MODEL}:generateContent`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
       contents: messages.map((m) => ({ role: m.role, parts: [{ text: m.text }] })),

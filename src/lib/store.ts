@@ -6,6 +6,7 @@ import { sessionXp, syncBadges } from './gamification';
 import { dayKey, fmt, todayKey, uid } from './utils';
 
 const KEY = 'cadence-famille-v1';
+const CURRENT_KEY = 'cadence-membre-courant';
 
 export const emptyState = (): AppState => ({
   version: 1,
@@ -20,21 +21,41 @@ export const emptyState = (): AppState => ({
   playlists: [],
 });
 
-function load(): AppState {
+/** Données enregistrées sur cet appareil (mode local, ou avant la première connexion). */
+export function loadLocal(): AppState | null {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return ensurePlanned({ ...emptyState(), ...JSON.parse(raw) });
+    if (raw) return { ...emptyState(), ...JSON.parse(raw) };
   } catch {
     /* état corrompu : on repart à neuf */
   }
-  return emptyState();
+  return null;
 }
 
-let state: AppState = load();
+const local = loadLocal();
+let state: AppState = local ? ensurePlanned(local) : emptyState();
 const listeners = new Set<() => void>();
+const startedAt = new Date().toISOString();
+
+/**
+ * Lorsque la synchronisation en ligne est active, chaque changement est envoyé à ce « writer »
+ * (Firestore) au lieu d'être enregistré dans le stockage local du navigateur.
+ */
+export type RemoteWriter = (prev: AppState, next: AppState) => void;
+let writer: RemoteWriter | null = null;
+
+export function setRemoteWriter(w: RemoteWriter | null) {
+  writer = w;
+}
 
 function emit() {
   listeners.forEach((l) => l());
+}
+
+function persist(prev: AppState, next: AppState) {
+  if (next.currentMemberId) localStorage.setItem(CURRENT_KEY, next.currentMemberId);
+  if (writer) writer(prev, next);
+  else localStorage.setItem(KEY, JSON.stringify(next));
 }
 
 export function getState() {
@@ -42,28 +63,53 @@ export function getState() {
 }
 
 export function update(fn: (s: AppState) => AppState) {
-  const next = syncBadges(fn(state));
-  if (next === state) return;
-  const newNotifs = next.notifications.filter((n) => !state.notifications.some((o) => o.id === n.id));
+  const prev = state;
+  const next = syncBadges(fn(prev));
+  if (next === prev) return;
+  const newNotifs = next.notifications.filter((n) => !prev.notifications.some((o) => o.id === n.id));
   state = next;
-  localStorage.setItem(KEY, JSON.stringify(state));
+  persist(prev, next);
   emit();
   newNotifs.forEach(systemNotify);
 }
 
+/** Remplace des collections avec ce qui arrive du serveur (aucune écriture en retour). */
+export function applyRemote(patch: Partial<AppState>) {
+  const prev = state;
+  state = { ...state, ...patch };
+  if (!state.currentMemberId || !state.members.some((m) => m.id === state.currentMemberId)) {
+    const saved = localStorage.getItem(CURRENT_KEY);
+    state.currentMemberId = state.members.some((m) => m.id === saved) ? saved : null;
+  }
+  // Notifications reçues pendant que l'app est ouverte (ex. invitation venant d'un autre téléphone).
+  if (patch.notifications) {
+    patch.notifications
+      .filter((n) => !n.read && n.createdAt > startedAt && !prev.notifications.some((o) => o.id === n.id))
+      .forEach(systemNotify);
+  }
+  emit();
+}
+
+/** Remet l'état à zéro (ex. déconnexion) sans rien écrire. */
+export function clearInMemory(currentMemberId: string | null = null) {
+  state = { ...emptyState(), currentMemberId };
+  emit();
+}
+
 export function replaceState(next: AppState) {
+  const prev = state;
   const synced = syncBadges(ensurePlanned(next));
   // Les badges déjà mérités dans les données importées ne génèrent pas de rafale de notifications.
   const known = new Set(next.notifications.map((n) => n.id));
   state = { ...synced, notifications: synced.notifications.map((n) => (known.has(n.id) ? n : { ...n, read: true })) };
-  localStorage.setItem(KEY, JSON.stringify(state));
+  persist(prev, state);
   emit();
 }
 
-// Synchronisation entre onglets (plusieurs membres sur le même appareil).
+// Synchronisation entre onglets (mode local seulement).
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (e) => {
-    if (e.key === KEY && e.newValue) {
+    if (!writer && e.key === KEY && e.newValue) {
       state = JSON.parse(e.newValue);
       emit();
     }
@@ -87,11 +133,20 @@ export function useCurrentMember(): Member | undefined {
 
 function systemNotify(n: AppNotification) {
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
-  if (n.memberId !== state.currentMemberId && n.type !== 'invitation') return;
-  try {
-    new Notification(n.title, { body: n.body, icon: '/icon.svg', tag: n.id });
-  } catch {
-    /* certains navigateurs mobiles exigent un service worker */
+  if (n.memberId !== state.currentMemberId) return;
+  const options = { body: n.body, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: n.id };
+  // Android et iOS exigent de passer par le service worker.
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistration().then((reg) => {
+      if (reg) reg.showNotification(n.title, options);
+      else {
+        try {
+          new Notification(n.title, options);
+        } catch {
+          /* non supporté */
+        }
+      }
+    });
   }
 }
 
@@ -193,7 +248,9 @@ export function scheduleSession(input: { memberId: string; date: string; time?: 
     partnerIds: [],
   };
   update((s) => {
-    const next = { ...s, sessions: [...s.sessions, session] };
+    // Une séance choisie remplace la séance automatique du programme prévue le même jour.
+    const kept = s.sessions.filter((x) => !(x.memberId === input.memberId && x.date === input.date && x.auto && x.status === 'planifie'));
+    const next = { ...s, sessions: [...kept, session] };
     return input.inviteIds?.length ? createInvitations(next, session, input.inviteIds, input.message) : next;
   });
   return session.id;
@@ -300,7 +357,7 @@ export const deleteHealth = (id: string) => update((s) => ({ ...s, health: s.hea
 // ---------- Notifications ----------
 
 export const markAllRead = (memberId: string) =>
-  update((s) => ({ ...s, notifications: s.notifications.map((n) => (n.memberId === memberId && n.type !== 'invitation' ? { ...n, read: true } : n)) }));
+  update((s) => ({ ...s, notifications: s.notifications.map((n) => (n.memberId === memberId && n.type !== 'invitation' && !n.read ? { ...n, read: true } : n)) }));
 
 // ---------- Musique ----------
 
@@ -309,10 +366,17 @@ export const addPlaylist = (p: Omit<LinkedPlaylist, 'id' | 'createdAt'>) =>
 export const removePlaylist = (id: string) => update((s) => ({ ...s, playlists: s.playlists.filter((p) => p.id !== id) }));
 
 export function resetAll() {
+  if (writer) {
+    // En ligne : on efface les données de la famille sur le serveur.
+    update((s) => ({ ...emptyState(), currentMemberId: null, members: [], version: s.version }));
+    return;
+  }
   localStorage.removeItem(KEY);
   state = emptyState();
   emit();
 }
+
+export const clearLocalCopy = () => localStorage.removeItem(KEY);
 
 export const isPast = (date: string) => date < todayKey();
 export const tomorrowKey = () => dayKey(addDays(new Date(), 1));

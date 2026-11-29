@@ -72,6 +72,7 @@ function SessionRunner({ me, session }: { me: Member; session: Session }) {
     const i = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(i);
   }, []);
+  useWakeLock(d.step === 'seance');
   const elapsed = d.startedAt ? Math.floor((now - d.startedAt) / 1000) : 0;
   const restLeft = rest ? Math.max(0, Math.ceil((rest.until - now) / 1000)) : 0;
   useEffect(() => {
@@ -164,7 +165,7 @@ function SessionRunner({ me, session }: { me: Member; session: Session }) {
             return (
               <Card key={li} className={cn('overflow-hidden', complete && 'border-ok/40')}>
                 <div className="flex gap-3 p-3">
-                  <button onClick={() => setExercise(ex.id)} className="shrink-0"><ExerciseImage id={ex.id} alt={ex.name} className="h-20 w-36 rounded-xl" /></button>
+                  <button onClick={() => setExercise(ex.id)} className="shrink-0"><ExerciseImage id={ex.id} alt={ex.name} className="h-16 w-28 rounded-xl sm:h-20 sm:w-36" /></button>
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-2 font-medium">{complete && <Check size={16} className="text-ok" />}{ex.name}</p>
                     <p className="text-xs text-muted">Cible : {ex.kind === 'cardio' ? it?.reps : `${it?.sets} × ${it?.reps}`}{it?.restSec ? ` · repos ${it.restSec} s` : ''}</p>
@@ -184,15 +185,15 @@ function SessionRunner({ me, session }: { me: Member; session: Session }) {
                   </div>
                 ) : (
                   <div className="border-t border-line">
-                    <div className="grid grid-cols-[2rem_1fr_1fr_3rem] gap-2 px-3 pt-2 text-[11px] font-medium uppercase tracking-wider text-faint">
+                    <div className="grid grid-cols-[1.5rem_1fr_1fr_3rem] gap-2 px-3 pt-2 text-[11px] font-medium uppercase tracking-wider text-faint">
                       <span>Série</span><span>{ex.kind === 'gainage' ? 'Lest (lb)' : 'Charge (lb)'}</span><span>{ex.kind === 'gainage' ? 'Secondes' : 'Répétitions'}</span><span />
                     </div>
                     {l.sets.map((st, si) => (
-                      <div key={si} className={cn('grid grid-cols-[2rem_1fr_1fr_3rem] items-center gap-2 px-3 py-1.5', st.done && 'bg-ok/5')}>
+                      <div key={si} className={cn('grid grid-cols-[1.5rem_1fr_1fr_3rem] items-center gap-2 px-3 py-1.5', st.done && 'bg-ok/5')}>
                         <span className="text-sm tabular-nums text-muted">{si + 1}</span>
-                        <input type="number" inputMode="decimal" step={5} className={cn(inputCls, 'h-9')} value={st.weight} onChange={(e) => updateSet(li, si, { weight: Number(e.target.value) })} />
-                        <input type="number" inputMode="numeric" className={cn(inputCls, 'h-9')} value={st.reps} onChange={(e) => updateSet(li, si, { reps: Number(e.target.value) })} />
-                        <button onClick={() => updateSet(li, si, { done: !st.done })} className={cn('flex h-9 w-full items-center justify-center rounded-xl border', st.done ? 'border-ok bg-ok text-bg' : 'border-line text-faint hover:text-ink')} aria-label="Série faite">
+                        <input type="number" inputMode="decimal" step={5} className={cn(inputCls, 'h-11 text-center sm:h-9')} value={st.weight} onChange={(e) => updateSet(li, si, { weight: Number(e.target.value) })} />
+                        <input type="number" inputMode="numeric" className={cn(inputCls, 'h-11 text-center sm:h-9')} value={st.reps} onChange={(e) => updateSet(li, si, { reps: Number(e.target.value) })} />
+                        <button onClick={() => updateSet(li, si, { done: !st.done })} className={cn('flex h-11 w-full items-center justify-center rounded-xl border sm:h-9', st.done ? 'border-ok bg-ok text-bg' : 'border-line text-faint hover:text-ink')} aria-label="Série faite">
                           <Check size={16} />
                         </button>
                       </div>
@@ -228,7 +229,7 @@ function SessionRunner({ me, session }: { me: Member; session: Session }) {
       )}
 
       {rest && (
-        <div className="fixed inset-x-3 bottom-20 z-40 mx-auto max-w-md lg:bottom-6">
+        <div className="fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md lg:bottom-6">
           <div className="rise flex items-center gap-3 rounded-2xl border border-line bg-surface-2 p-3 shadow-2xl">
             <Timer size={18} className="text-accent" />
             <div className="flex-1">
@@ -243,6 +244,22 @@ function SessionRunner({ me, session }: { me: Member; session: Session }) {
       <ExerciseModal id={exercise} memberId={me.id} onClose={() => setExercise(null)} />
     </div>
   );
+}
+
+/** Garde l'écran du téléphone allumé pendant la séance (Android et iOS 16.4+). */
+function useWakeLock(active: boolean) {
+  useEffect(() => {
+    if (!active || !('wakeLock' in navigator)) return;
+    let lock: WakeLockSentinel | null = null;
+    const acquire = () => navigator.wakeLock.request('screen').then((l) => (lock = l)).catch(() => undefined);
+    acquire();
+    const onVisible = () => document.visibilityState === 'visible' && acquire();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      lock?.release().catch(() => undefined);
+    };
+  }, [active]);
 }
 
 function MusicPanel({ kind, id, name }: { kind: string; id: string; name: string }) {

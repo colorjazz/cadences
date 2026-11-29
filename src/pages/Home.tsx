@@ -9,7 +9,9 @@ import type { Member } from '@/lib/types';
 import { capitalize, fmt, todayKey } from '@/lib/utils';
 import { Avatar, Button, Card, ProgressBar, SectionTitle } from '@/components/ui';
 import { BadgeMedal, Flame } from '@/components/visuals';
-import { SessionRow, TodayHero } from '@/components/SessionCard';
+import { SessionRow } from '@/components/SessionCard';
+import { HomeCalendar } from '@/components/HomeCalendar';
+import { InstallCard } from '@/components/InstallCard';
 import { InsightList } from '@/components/Insights';
 
 export function HomePage({ me }: { me: Member }) {
@@ -17,7 +19,6 @@ export function HomePage({ me }: { me: Member }) {
   const stats = useMemo(() => memberStats(s, me.id), [s, me.id]);
   const today = todayKey();
   const mine = s.sessions.filter((x) => x.memberId === me.id).sort((a, b) => (a.date + (a.time ?? '')).localeCompare(b.date + (b.time ?? '')));
-  const todaySession = mine.find((x) => x.date === today && x.status === 'planifie') ?? mine.find((x) => x.date === today);
   const upcoming = mine.filter((x) => x.date > today && x.status === 'planifie').slice(0, 4);
   const invites = s.invitations.filter((i) => i.toId === me.id && i.status === 'en-attente');
   const unlocked = s.unlocked[me.id] ?? {};
@@ -29,10 +30,10 @@ export function HomePage({ me }: { me: Member }) {
   const hour = new Date().getHours();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div>
         <p className="text-sm text-muted">{capitalize(fmt(new Date(), 'EEEE d MMMM'))}</p>
-        <h1 className="font-display text-3xl font-semibold tracking-tight">{hour < 12 ? 'Bon matin' : hour < 18 ? 'Bonjour' : 'Bonsoir'}, {me.name}</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">{hour < 12 ? 'Bon matin' : hour < 18 ? 'Bonjour' : 'Bonsoir'}, {me.name}</h1>
       </div>
 
       {invites.map((inv) => {
@@ -57,7 +58,8 @@ export function HomePage({ me }: { me: Member }) {
         );
       })}
 
-      <TodayHero session={todaySession} />
+      <HomeCalendar me={me} />
+      <InstallCard dismissible />
 
       <div className="grid gap-3 sm:grid-cols-3">
         <Card className="p-4">

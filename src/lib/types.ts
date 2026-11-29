@@ -20,6 +20,8 @@ export interface Exercise {
 
 export interface Member {
   id: string;
+  /** Compte (Firebase) relié à ce profil, s'il y en a un */
+  uid?: string;
   name: string;
   color: string;
   goalId: GoalId;
