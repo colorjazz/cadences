@@ -2,6 +2,12 @@
   command = "npm run build"
   publish = "dist"
 
+# La configuration web de Firebase est publique par conception (la sécurité vient de firestore.rules).
+# On indique au détecteur de secrets de Netlify de ne pas bloquer le déploiement à cause d'elle.
+[build.environment]
+  SECRETS_SCAN_OMIT_KEYS = "VITE_FIREBASE_API_KEY,VITE_FIREBASE_APP_ID,VITE_FIREBASE_AUTH_DOMAIN,VITE_FIREBASE_PROJECT_ID,FIREBASE_PROJECT_ID"
+  SECRETS_SCAN_SMART_DETECTION_OMIT_VALUES = "AIzaSyDirLAr1-YsTdSXLCS_WTpyRLhHTRBhRz0"
+
 [functions]
   node_bundler = "esbuild"
 
