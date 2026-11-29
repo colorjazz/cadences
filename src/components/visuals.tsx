@@ -39,10 +39,10 @@ const TIER: Record<BadgeTier, [string, string]> = {
   bronze: ['#c98b5a', '#5a3a22'],
   argent: ['#c9d0db', '#4a515e'],
   or: ['#f2c14e', '#6b4f12'],
-  platine: ['#9fe3dc', '#1f5752'],
+  elite: ['#9fe3dc', '#1f5752'],
 };
 
-export const TIER_LABEL: Record<BadgeTier, string> = { bronze: 'Bronze', argent: 'Argent', or: 'Or', platine: 'Platine' };
+export const TIER_LABEL: Record<BadgeTier, string> = { bronze: 'Bronze', argent: 'Argent', or: 'Or', elite: 'Élite' };
 
 export function BadgeMedal({ badge, unlocked, size = 64 }: { badge: BadgeDef; unlocked: boolean; size?: number }) {
   const Icon = BADGE_ICONS[badge.icon] ?? Dumbbell;

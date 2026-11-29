@@ -1,4 +1,4 @@
-import { CalendarPlus, Copy, Gem, Pencil, Play, Plus, Search, Sparkles, Trash2 } from 'lucide-react';
+import { CalendarPlus, Copy, Pencil, Play, Plus, Search, Sparkles, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { GOAL_BY_ID, LEVEL_LABEL } from '@/data/goals';
 import { EQUIPMENT_LABEL, EXERCISES, EXERCISE_BY_ID, GROUP_LABEL } from '@/data/library';
@@ -37,7 +37,7 @@ export function WorkoutsPage({ me }: { me: Member }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-semibold tracking-tight">Entraînements</h1>
-          <p className="text-sm text-muted">Adaptés aux machines Éconofitness.</p>
+          <p className="text-sm text-muted">Ton programme, tes entraînements et les exercices.</p>
         </div>
         <Button variant="primary" onClick={() => openBuilder(null)}><Plus size={16} /> Créer un entraînement</Button>
       </div>
@@ -50,7 +50,7 @@ export function WorkoutsPage({ me }: { me: Member }) {
             <p className="mt-1 font-display text-lg font-semibold">{goal.label}</p>
             <p className="text-sm text-muted">{goal.description}</p>
             <p className="mt-2 text-xs text-muted">
-              {LEVEL_LABEL[me.level]} · {me.daysPerWeek} séances par semaine · {goal.sets} × {goal.reps}, repos {goal.restSec} s{me.platine ? ' · Zone Platine incluse' : ''}
+              {LEVEL_LABEL[me.level]} · {me.daysPerWeek} séances par semaine · {goal.sets} × {goal.reps}, repos {goal.restSec} s
             </p>
             <Button size="sm" variant="ghost" className="mt-2 -ml-2" onClick={() => navigate('profil')}>Changer d’objectif</Button>
           </Card>
@@ -91,7 +91,7 @@ export function WorkoutsPage({ me }: { me: Member }) {
         </>
       )}
 
-      {tab === 'bibliotheque' && <Library me={me} onOpen={setExercise} />}
+      {tab === 'bibliotheque' && <Library onOpen={setExercise} />}
 
       <ExerciseModal id={exercise} memberId={me.id} onClose={() => setExercise(null)} />
       {builder.open && <WorkoutBuilder key={builder.key} me={me} initial={builder.initial} open onClose={() => setBuilder((b) => ({ ...b, open: false }))} />}
@@ -123,7 +123,7 @@ function TemplateCard({ t, label, onExercise, start, plan, onCopy, onEdit, onDel
             <button key={i} onClick={() => onExercise(ex.id)} className="flex w-full items-center gap-3 py-2 text-left hover:opacity-80">
               <ExerciseImage id={ex.id} alt="" className="h-10 w-16 shrink-0 rounded-md" />
               <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5 truncate text-sm">{ex.name}{ex.zone === 'platine' && <Gem size={12} className="text-[#9fe3dc]" />}</span>
+                <span className="flex items-center gap-1.5 truncate text-sm">{ex.name}</span>
                 {it.note && <span className="block text-[11px] text-faint">{it.note}</span>}
               </span>
               <span className="shrink-0 text-xs tabular-nums text-muted">{ex.kind === 'cardio' ? it.reps : `${it.sets} × ${it.reps}`}</span>
@@ -139,7 +139,7 @@ function TemplateCard({ t, label, onExercise, start, plan, onCopy, onEdit, onDel
   );
 }
 
-function Library({ me, onOpen }: { me: Member; onOpen: (id: string) => void }) {
+function Library({ onOpen }: { onOpen: (id: string) => void }) {
   const [q, setQ] = useState('');
   const [group, setGroup] = useState<MuscleGroup | 'tous'>('tous');
   const [equip, setEquip] = useState<Equipment | 'tous'>('tous');
@@ -160,13 +160,12 @@ function Library({ me, onOpen }: { me: Member; onOpen: (id: string) => void }) {
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
         {list.map((e) => (
-          <button key={e.id} onClick={() => onOpen(e.id)} className={cn('overflow-hidden rounded-2xl border border-line bg-surface text-left transition-colors hover:border-faint', e.zone === 'platine' && !me.platine && 'opacity-60')}>
+          <button key={e.id} onClick={() => onOpen(e.id)} className={cn('overflow-hidden rounded-2xl border border-line bg-surface text-left transition-colors hover:border-faint')}>
             <ExerciseImage id={e.id} alt={e.name} className="aspect-video w-full" />
             <div className="p-3">
               <p className="text-sm font-medium leading-tight">{e.name}</p>
               <p className="mt-1 flex items-center gap-1.5 text-[11px] text-muted">
                 {GROUP_LABEL[e.group]} · {EQUIPMENT_LABEL[e.equipment]}
-                {e.zone === 'platine' && <><Gem size={11} className="text-[#9fe3dc]" /> Platine</>}
               </p>
             </div>
           </button>

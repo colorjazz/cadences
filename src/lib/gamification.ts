@@ -24,7 +24,6 @@ export interface MemberStats {
   partners: Set<string>;
   feelingsLogged: number;
   earlyBird: number;
-  platine: number;
   healthEntries: number;
   customTemplates: number;
   invitesAccepted: number;
@@ -96,13 +95,11 @@ export function memberStats(state: AppState, memberId: string, now = new Date())
   completed.forEach((s) => s.partnerIds.forEach((p) => partners.add(p)));
 
   let cardioMinutes = 0;
-  let platine = 0;
   for (const s of completed) {
     for (const l of s.logs ?? []) {
       const ex = EXERCISE_BY_ID[l.exerciseId];
       if (ex?.kind === 'cardio') cardioMinutes += l.minutes ?? 0;
     }
-    if ((s.logs ?? []).some((l) => EXERCISE_BY_ID[l.exerciseId]?.zone === 'platine' && l.sets.some((x) => x.done))) platine++;
   }
 
   return {
@@ -124,7 +121,6 @@ export function memberStats(state: AppState, memberId: string, now = new Date())
     partners,
     feelingsLogged: completed.filter((s) => s.feelingBefore && s.feelingAfter).length,
     earlyBird: completed.filter((s) => s.completedAt && new Date(s.completedAt).getHours() < 8).length,
-    platine,
     healthEntries: state.health.filter((h) => h.memberId === memberId).length,
     customTemplates: state.templates.filter((t) => t.ownerId === memberId).length,
     invitesAccepted: state.invitations.filter((i) => i.fromId === memberId && i.status === 'acceptee').length,
@@ -132,7 +128,7 @@ export function memberStats(state: AppState, memberId: string, now = new Date())
   };
 }
 
-export type BadgeTier = 'bronze' | 'argent' | 'or' | 'platine';
+export type BadgeTier = 'bronze' | 'argent' | 'or' | 'elite';
 
 export interface BadgeDef {
   id: string;
@@ -148,7 +144,7 @@ export const BADGES: BadgeDef[] = [
   { id: 'regulier-10', name: 'Régulier', description: 'Terminer 10 entraînements.', icon: 'calendar-check', tier: 'bronze', progress: (s) => [s.total, 10] },
   { id: 'assidu-25', name: 'Assidu', description: 'Terminer 25 entraînements.', icon: 'dumbbell', tier: 'argent', progress: (s) => [s.total, 25] },
   { id: 'pilier-50', name: 'Pilier du gym', description: 'Terminer 50 entraînements.', icon: 'landmark', tier: 'or', progress: (s) => [s.total, 50] },
-  { id: 'centurion-100', name: 'Centurion', description: 'Terminer 100 entraînements.', icon: 'crown', tier: 'platine', progress: (s) => [s.total, 100] },
+  { id: 'centurion-100', name: 'Centurion', description: 'Terminer 100 entraînements.', icon: 'crown', tier: 'elite', progress: (s) => [s.total, 100] },
   { id: 'serie-2', name: 'Lancé', description: 'Atteindre ton objectif hebdomadaire 2 semaines de suite.', icon: 'flame', tier: 'bronze', progress: (s) => [s.bestStreak, 2] },
   { id: 'serie-4', name: 'Un mois sans faille', description: 'Série de 4 semaines.', icon: 'flame', tier: 'argent', progress: (s) => [s.bestStreak, 4] },
   { id: 'serie-12', name: 'Trimestre de fer', description: 'Série de 12 semaines.', icon: 'flame', tier: 'or', progress: (s) => [s.bestStreak, 12] },
@@ -163,7 +159,7 @@ export const BADGES: BadgeDef[] = [
   { id: 'journal-10', name: 'Carnet de santé', description: '10 entrées dans le journal santé.', icon: 'notebook-pen', tier: 'bronze', progress: (s) => [s.healthEntries, 10] },
   { id: 'a-l-ecoute', name: 'À l’écoute', description: 'Noter ton ressenti avant et après 10 séances.', icon: 'activity', tier: 'argent', progress: (s) => [s.feelingsLogged, 10] },
   { id: 'leve-tot', name: 'Lève-tôt', description: 'Terminer 5 séances avant 8 h.', icon: 'sunrise', tier: 'argent', progress: (s) => [s.earlyBird, 5] },
-  { id: 'zone-platine', name: 'Zone Platine', description: 'Faire un exercice de la Zone Platine.', icon: 'gem', tier: 'platine', progress: (s) => [s.platine, 1] },
+  { id: 'serie-26', name: 'Demi-année', description: 'Série de 26 semaines.', icon: 'gem', tier: 'elite', progress: (s) => [s.bestStreak, 26] },
 ];
 
 /** Débloque les badges atteints et crée les notifications associées. */

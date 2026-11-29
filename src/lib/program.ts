@@ -34,13 +34,6 @@ const SPLITS: Record<number, string[]> = {
   6: ['push', 'pull', 'jambes', 'haut-b', 'bas-b', 'cardio-tronc'],
 };
 
-const PLATINE_SWAP: Record<string, string> = {
-  'smith-squat': 'barbell-squat',
-  'db-rdl': 'deadlift',
-  'db-bench-press': 'heavy-db-press',
-  'goblet-squat': 'barbell-squat',
-};
-
 const CARDIO_ROTATION = ['treadmill', 'elliptical', 'bike', 'stair-climber', 'rower'];
 
 export function splitFor(member: Pick<Member, 'daysPerWeek' | 'goalId'>): string[] {
@@ -50,13 +43,12 @@ export function splitFor(member: Pick<Member, 'daysPerWeek' | 'goalId'>): string
   return split;
 }
 
-export const programTemplateId = (goal: GoalId, slot: string, level: Level, platine: boolean) =>
-  `prog:${goal}:${slot}:${level}:${platine ? 'p' : 'r'}`;
+export const programTemplateId = (goal: GoalId, slot: string, level: Level) => `prog:${goal}:${slot}:${level}:r`;
 
-export function buildProgramTemplate(goalId: GoalId, slotId: string, level: Level, platine: boolean): WorkoutTemplate {
+export function buildProgramTemplate(goalId: GoalId, slotId: string, level: Level): WorkoutTemplate {
   const goal = GOAL_BY_ID[goalId];
   const slot = SLOTS[slotId] ?? SLOTS['full-a']!;
-  let ids = slot.exercises.map((id) => (platine && (goalId === 'force' || goalId === 'masse') && PLATINE_SWAP[id]) || id);
+  let ids = [...slot.exercises];
   if (level === 'debutant') ids = ids.slice(0, 5);
   const isCardioSlot = slotId === 'cardio-tronc';
   const items: WorkoutItem[] = ids.map((id, i) => {
@@ -85,7 +77,7 @@ export function buildProgramTemplate(goalId: GoalId, slotId: string, level: Leve
     items.push({ exerciseId: cardio, sets: 1, reps: `${goal.cardioMin} min`, restSec: 0, note: 'Fin de séance' });
   }
   return {
-    id: programTemplateId(goalId, slot.id, level, platine),
+    id: programTemplateId(goalId, slot.id, level),
     name: slot.name,
     description: `${goal.label} · ${goal.description}`,
     ownerId: null,
@@ -99,14 +91,14 @@ export function buildProgramTemplate(goalId: GoalId, slotId: string, level: Leve
 
 export function templateById(state: Pick<AppState, 'templates'>, id: string): WorkoutTemplate | undefined {
   if (id.startsWith('prog:')) {
-    const [, goal, slot, level, p] = id.split(':');
-    return buildProgramTemplate(goal as GoalId, slot!, level as Level, p === 'p');
+    const [, goal, slot, level] = id.split(':');
+    return buildProgramTemplate(goal as GoalId, slot!, level as Level);
   }
   return state.templates.find((t) => t.id === id);
 }
 
 export function memberProgram(member: Member): WorkoutTemplate[] {
-  return splitFor(member).map((slot) => buildProgramTemplate(member.goalId, slot, member.level, member.platine));
+  return splitFor(member).map((slot) => buildProgramTemplate(member.goalId, slot, member.level));
 }
 
 export const estimateMinutes = (t: WorkoutTemplate) =>
@@ -148,7 +140,7 @@ export function planAhead(state: AppState, memberId: string, from: string, weeks
       id: `auto-${memberId}-${key}`,
       memberId,
       date: key,
-      templateId: programTemplateId(member.goalId, slot, member.level, member.platine),
+      templateId: programTemplateId(member.goalId, slot, member.level),
       status: 'planifie',
       auto: true,
       partnerIds: [],

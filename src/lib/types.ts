@@ -9,7 +9,6 @@ export interface Exercise {
   nameEn: string;
   group: MuscleGroup;
   equipment: Equipment;
-  zone: 'reguliere' | 'platine';
   kind: 'force' | 'cardio' | 'gainage';
   muscles: string[];
   cues: string[];
@@ -29,7 +28,8 @@ export interface Member {
   daysPerWeek: number;
   /** 0 = dimanche ... 6 = samedi */
   preferredDays: number[];
-  platine: boolean;
+  /** ancien champ, ignoré */
+  platine?: boolean;
   shareWeight: boolean;
   targetWeight?: number;
   createdAt: string;

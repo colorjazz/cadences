@@ -14,10 +14,10 @@ export function Onboarding() {
         <div className="rise">
           <svg width="44" height="44" viewBox="0 0 64 64" aria-hidden>
             <rect width="64" height="64" rx="14" fill="#1d212a" />
-            <path d="M14 40h8l5-16 7 22 6-14h10" fill="none" stroke="#f2a33a" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M14 40h8l5-16 7 22 6-14h10" fill="none" stroke="#a3e635" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           <h1 className="mt-6 font-display text-4xl font-semibold tracking-tight">Cadence</h1>
-          <p className="mt-2 max-w-md text-lg text-muted">Un plan d’entraînement pour chacun, une progression partagée en famille. Conçu pour les machines d’Éconofitness.</p>
+          <p className="mt-2 max-w-md text-lg text-muted">Un plan d’entraînement pour chacun, une progression partagée en famille.</p>
           <ul className="mt-8 space-y-3 text-sm text-muted">
             <li className="flex gap-3"><Flame size={18} /> Calendrier mensuel, séries hebdomadaires et badges à débloquer</li>
             <li className="flex gap-3"><Users size={18} className="text-info" /> Invitations à s’entraîner ensemble, aperçu de la progression de chacun</li>

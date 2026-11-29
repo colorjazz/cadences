@@ -83,7 +83,7 @@ export function ProgressPage({ me }: { me: Member }) {
                 <XAxis dataKey="d" {...axis} interval={1} />
                 <YAxis {...axis} allowDecimals={false} />
                 <Tooltip {...tip} />
-                <Bar dataKey="seances" name="Séances" fill="#f2a33a" radius={[4, 4, 0, 0]} maxBarSize={24} />
+                <Bar dataKey="seances" name="Séances" fill="#a3e635" radius={[4, 4, 0, 0]} maxBarSize={24} />
               </BarChart>
             </ResponsiveContainer>
           </div>

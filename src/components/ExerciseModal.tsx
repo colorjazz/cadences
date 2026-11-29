@@ -1,4 +1,4 @@
-import { CheckCircle2, Gem, XCircle } from 'lucide-react';
+import { CheckCircle2, XCircle } from 'lucide-react';
 import { useMemo } from 'react';
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { EQUIPMENT_LABEL, EXERCISE_BY_ID, GROUP_LABEL } from '@/data/library';
@@ -27,7 +27,6 @@ export function ExerciseModal({ id, memberId, onClose }: { id: string | null; me
         <span className="rounded-full bg-surface-2 px-2.5 py-1 text-muted">{GROUP_LABEL[ex.group]}</span>
         <span className="rounded-full bg-surface-2 px-2.5 py-1 text-muted">{EQUIPMENT_LABEL[ex.equipment]}</span>
         <span className="rounded-full bg-surface-2 px-2.5 py-1 text-muted">{ex.nameEn}</span>
-        {ex.zone === 'platine' && <span className="flex items-center gap-1 rounded-full bg-[#9fe3dc]/15 px-2.5 py-1 text-[#9fe3dc]"><Gem size={12} /> Zone Platine</span>}
       </div>
       <p className="mt-3 text-sm text-muted">Muscles : {ex.muscles.join(', ')}</p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -54,7 +53,7 @@ export function ExerciseModal({ id, memberId, onClose }: { id: string | null; me
                   <XAxis dataKey="d" tick={{ fill: '#6b7280', fontSize: 11 }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fill: '#6b7280', fontSize: 11 }} axisLine={false} tickLine={false} domain={['dataMin - 10', 'dataMax + 10']} />
                   <Tooltip contentStyle={{ background: '#1d212a', border: '1px solid #272c36', borderRadius: 12, fontSize: 12 }} />
-                  <Line type="monotone" dataKey="v" name={isCardio ? 'Minutes' : 'Charge'} stroke="#f2a33a" strokeWidth={2} dot={{ r: 3, fill: '#f2a33a' }} />
+                  <Line type="monotone" dataKey="v" name={isCardio ? 'Minutes' : 'Charge'} stroke="#a3e635" strokeWidth={2} dot={{ r: 3, fill: '#a3e635' }} />
                 </LineChart>
               </ResponsiveContainer>
             </div>

@@ -73,7 +73,7 @@ function SessionRunner({ me, session }: { me: Member; session: Session }) {
     return () => clearInterval(i);
   }, []);
   useWakeLock(d.step === 'seance');
-  const elapsed = d.startedAt ? Math.floor((now - d.startedAt) / 1000) : 0;
+  const elapsed = d.startedAt ? Math.max(0, Math.floor((now - d.startedAt) / 1000)) : 0;
   const restLeft = rest ? Math.max(0, Math.ceil((rest.until - now) / 1000)) : 0;
   useEffect(() => {
     if (rest && restLeft === 0) {
@@ -127,11 +127,12 @@ function SessionRunner({ me, session }: { me: Member; session: Session }) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
+      <div className="sticky top-0 z-20 -mx-4 border-b border-line bg-bg/95 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur sm:mx-0 sm:rounded-b-2xl">
       <div className="flex items-center gap-3">
         <button onClick={() => history.back()} className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-ink" aria-label="Retour"><ArrowLeft size={18} /></button>
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <p className="text-xs text-muted">{capitalize(fmt(session.date, 'EEEE d MMMM'))}{session.time && ` · ${session.time}`}</p>
-          <h1 className="font-display text-xl font-semibold tracking-tight">{t.name}</h1>
+          <h1 className="truncate font-display text-xl font-semibold tracking-tight">{t.name}</h1>
         </div>
         {d.step === 'seance' && (
           <div className="text-right">
@@ -139,6 +140,12 @@ function SessionRunner({ me, session }: { me: Member; session: Session }) {
             <p className="text-[11px] text-muted">{doneSets} / {totalSets} séries</p>
           </div>
         )}
+      </div>
+      {d.step === 'seance' && (
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-2">
+          <div className="h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${totalSets ? (doneSets / totalSets) * 100 : 0}%` }} />
+        </div>
+      )}
       </div>
 
       {d.step === 'avant' && (
@@ -186,7 +193,7 @@ function SessionRunner({ me, session }: { me: Member; session: Session }) {
                 ) : (
                   <div className="border-t border-line">
                     <div className="grid grid-cols-[1.5rem_1fr_1fr_3rem] gap-2 px-3 pt-2 text-[11px] font-medium uppercase tracking-wider text-faint">
-                      <span>Série</span><span>{ex.kind === 'gainage' ? 'Lest (lb)' : 'Charge (lb)'}</span><span>{ex.kind === 'gainage' ? 'Secondes' : 'Répétitions'}</span><span />
+                      <span>#</span><span>{ex.kind === 'gainage' ? 'Lest (lb)' : 'Charge (lb)'}</span><span>{ex.kind === 'gainage' ? 'Secondes' : 'Répétitions'}</span><span />
                     </div>
                     {l.sets.map((st, si) => (
                       <div key={si} className={cn('grid grid-cols-[1.5rem_1fr_1fr_3rem] items-center gap-2 px-3 py-1.5', st.done && 'bg-ok/5')}>

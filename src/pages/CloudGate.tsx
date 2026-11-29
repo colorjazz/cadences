@@ -10,7 +10,7 @@ function Logo() {
   return (
     <svg width="44" height="44" viewBox="0 0 64 64" aria-hidden>
       <rect width="64" height="64" rx="14" fill="#1d212a" />
-      <path d="M14 40h8l5-16 7 22 6-14h10" fill="none" stroke="#f2a33a" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M14 40h8l5-16 7 22 6-14h10" fill="none" stroke="#a3e635" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

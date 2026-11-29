@@ -81,7 +81,7 @@ export function HealthPage({ me }: { me: Member }) {
                     <YAxis {...axis} domain={['dataMin - 3', 'dataMax + 3']} />
                     <Tooltip {...tip} />
                     {me.targetWeight && <ReferenceLine y={me.targetWeight} stroke="#6cc28a" strokeDasharray="4 4" label={{ value: 'Cible', fill: '#6cc28a', fontSize: 11, position: 'insideTopRight' }} />}
-                    <Line type="monotone" dataKey="poids" name="Poids" stroke="#f2a33a" strokeWidth={2} dot={{ r: 3, fill: '#f2a33a' }} />
+                    <Line type="monotone" dataKey="poids" name="Poids" stroke="#a3e635" strokeWidth={2} dot={{ r: 3, fill: '#a3e635' }} />
                   </LineChart>
                 </ResponsiveContainer>
               ) : <p className="pt-16 text-center text-sm text-muted">Ajoute au moins deux pesées pour voir la courbe.</p>}

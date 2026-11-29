@@ -47,7 +47,6 @@ export function memberDigest(state: AppState, member: Member) {
       objectif: GOAL_BY_ID[member.goalId].label,
       niveau: LEVEL_LABEL[member.level],
       seancesParSemaineVisees: member.daysPerWeek,
-      accesZonePlatine: member.platine,
       poidsCible: member.targetWeight ?? null,
       seancesTotales: stats.total,
       serieSemaines: stats.streak,
@@ -129,8 +128,8 @@ async function gemini(system: string, messages: ChatMessage[], json = false): Pr
   return text;
 }
 
-const BASE_RULES = `Tu es le coach d'une application familiale d'entraînement. Les membres s'entraînent chez Éconofitness (Québec).
-Équipement disponible : machines guidées (Lat Pulldown, Seated Row, Pec Fly / Reverse Fly, Shoulder Press, Lateral Raise, Biceps Curl, Triceps Extension, dips assistés, Leg Press, Leg Extension, Leg Curl assis et couché, Hip Abductor / Adductor, Glute Drive, mollets assis et debout, Ab Crunch, Torso Rotation, Back Extension), tours à poulies, haltères jusqu'à 75 lb, bancs, barres fixes, Smith Machine et appareils cardio. La Zone Platine (cages à squat, soulevé de terre, haltères jusqu'à 100 lb) n'est accessible qu'aux membres Platine.
+const BASE_RULES = `Tu es le coach d'une application familiale d'entraînement. Les membres s'entraînent dans un centre de conditionnement physique au Québec.
+Équipement disponible : machines guidées (Lat Pulldown, Seated Row, Pec Fly / Reverse Fly, Shoulder Press, Lateral Raise, Biceps Curl, Triceps Extension, dips assistés, Leg Press, Leg Extension, Leg Curl assis et couché, Hip Abductor / Adductor, Glute Drive, mollets assis et debout, Ab Crunch, Torso Rotation, Back Extension), tours à poulies, haltères, bancs, barres fixes, Smith Machine, cages à squat et appareils cardio.
 Réponds en français québécois soigné, ton adulte et direct, sans émojis, sans emphase excessive. Utilise les livres (lb). Tu n'es pas médecin : en cas de douleur ou de symptôme, recommande un professionnel de la santé.`;
 
 export async function askCoach(state: AppState, member: Member, history: ChatMessage[]): Promise<string> {
@@ -155,7 +154,7 @@ export async function analyzeProgress(state: AppState, member: Member): Promise<
 
 export async function suggestWorkout(state: AppState, member: Member, request: string): Promise<WorkoutTemplate> {
   const { data } = memberDigest(state, member);
-  const allowed = EXERCISES.filter((e) => member.platine || e.zone !== 'platine').map((e) => `${e.id} (${e.name}, ${GROUP_LABEL[e.group]})`);
+  const allowed = EXERCISES.map((e) => `${e.id} (${e.name}, ${GROUP_LABEL[e.group]})`);
   const system = `${BASE_RULES}
 Crée UN entraînement adapté au membre en utilisant UNIQUEMENT ces identifiants d'exercices : ${allowed.join('; ')}.
 Renvoie un objet JSON : { "name": string (max 5 mots), "focus": string, "description": string (max 25 mots), "items": [ { "exerciseId": string, "sets": number, "reps": string (ex. "10-12", "45 s" ou "20 min"), "restSec": number, "note": string optionnelle } ] } avec 4 à 8 exercices.`;

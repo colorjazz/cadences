@@ -17,6 +17,7 @@ const FamilyPage = lazy(() => import('@/pages/Family').then((m) => ({ default: m
 const ProgressPage = lazy(() => import('@/pages/Progress').then((m) => ({ default: m.ProgressPage })));
 const CoachPage = lazy(() => import('@/pages/Coach').then((m) => ({ default: m.CoachPage })));
 const MusicPage = lazy(() => import('@/pages/Music').then((m) => ({ default: m.MusicPage })));
+const MePage = lazy(() => import('@/pages/Me').then((m) => ({ default: m.MePage })));
 const ProfilePage = lazy(() => import('@/pages/Profile').then((m) => ({ default: m.ProfilePage })));
 
 export default function App() {
@@ -50,6 +51,7 @@ function Main({ local }: { local: boolean }) {
       case 'coach': return <CoachPage me={me} />;
       case 'musique': return <MusicPage key={me.id} me={me} />;
       case 'profil': return <ProfilePage me={me} />;
+      case 'moi': return <MePage me={me} />;
       default: return <HomePage me={me} />;
     }
   })();

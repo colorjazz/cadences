@@ -83,7 +83,7 @@ export function CoachPage({ me }: { me: Member }) {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-2xl font-semibold tracking-tight">Coach IA</h1>
-        <p className="text-sm text-muted">Il connaît ton objectif, tes séances, ton ressenti et les machines d’Éconofitness.</p>
+        <p className="text-sm text-muted">Il connaît ton objectif, tes séances, ton ressenti et les machines du gym.</p>
       </div>
       {error && <p className="rounded-xl border border-warn/30 bg-warn/10 p-3 text-sm text-warn">{error}</p>}
 

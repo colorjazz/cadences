@@ -51,7 +51,7 @@ export const GOALS: Goal[] = [
     id: 'force',
     label: 'Force',
     short: 'Force',
-    description: 'Mouvements de base lourds, peu de répétitions, longs repos. Zone Platine recommandée.',
+    description: 'Mouvements de base lourds, peu de répétitions, longs repos.',
     sets: 5,
     reps: '4-6',
     restSec: 150,

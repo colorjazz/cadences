@@ -28,10 +28,10 @@ export function buildDemo(): AppState {
   const r = rng(42);
   const created = addWeeks(new Date(), -10).toISOString();
   const members: Member[] = [
-    { id: 'm-marc', name: 'Marc', color: MEMBER_COLORS[0]!, goalId: 'masse', level: 'intermediaire', daysPerWeek: 4, preferredDays: [1, 2, 4, 5], platine: true, shareWeight: false, createdAt: created },
-    { id: 'm-julie', name: 'Julie', color: MEMBER_COLORS[1]!, goalId: 'perte-poids', level: 'intermediaire', daysPerWeek: 3, preferredDays: [1, 3, 6], platine: false, shareWeight: true, targetWeight: 150, createdAt: created },
-    { id: 'm-lea', name: 'Léa', color: MEMBER_COLORS[3]!, goalId: 'tonus', level: 'debutant', daysPerWeek: 3, preferredDays: [2, 4, 0], platine: false, shareWeight: false, createdAt: created },
-    { id: 'm-thomas', name: 'Thomas', color: MEMBER_COLORS[2]!, goalId: 'force', level: 'avance', daysPerWeek: 3, preferredDays: [1, 3, 5], platine: true, shareWeight: true, createdAt: created },
+    { id: 'm-marc', name: 'Marc', color: MEMBER_COLORS[0]!, goalId: 'masse', level: 'intermediaire', daysPerWeek: 4, preferredDays: [1, 2, 4, 5], shareWeight: false, createdAt: created },
+    { id: 'm-julie', name: 'Julie', color: MEMBER_COLORS[1]!, goalId: 'perte-poids', level: 'intermediaire', daysPerWeek: 3, preferredDays: [1, 3, 6], shareWeight: true, targetWeight: 150, createdAt: created },
+    { id: 'm-lea', name: 'Léa', color: MEMBER_COLORS[3]!, goalId: 'tonus', level: 'debutant', daysPerWeek: 3, preferredDays: [2, 4, 0], shareWeight: false, createdAt: created },
+    { id: 'm-thomas', name: 'Thomas', color: MEMBER_COLORS[2]!, goalId: 'force', level: 'avance', daysPerWeek: 3, preferredDays: [1, 3, 5], shareWeight: true, createdAt: created },
   ];
   const strength: Record<string, number> = { 'm-marc': 1.15, 'm-julie': 0.7, 'm-lea': 0.55, 'm-thomas': 1.35 };
   const adherence: Record<string, number> = { 'm-marc': 0.9, 'm-julie': 0.85, 'm-lea': 0.7, 'm-thomas': 0.95 };

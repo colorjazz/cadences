@@ -1,5 +1,5 @@
 // Service worker de Cadence : hors ligne + notifications.
-const CACHE = 'cadence-v2';
+const CACHE = 'cadence-v3';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {

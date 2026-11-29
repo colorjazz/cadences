@@ -180,7 +180,7 @@ export function updateMember(id: string, patch: Partial<Member>) {
     const next = { ...s, members: s.members.map((m) => (m.id === id ? { ...m, ...patch } : m)) };
     const replan =
       before &&
-      ['goalId', 'level', 'daysPerWeek', 'preferredDays', 'platine'].some(
+      ['goalId', 'level', 'daysPerWeek', 'preferredDays'].some(
         (k) => JSON.stringify((patch as Record<string, unknown>)[k] ?? (before as unknown as Record<string, unknown>)[k]) !== JSON.stringify((before as unknown as Record<string, unknown>)[k]),
       );
     return replan ? planAhead(next, id, todayKey()) : next;

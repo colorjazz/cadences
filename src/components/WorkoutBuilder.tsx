@@ -17,7 +17,7 @@ export function WorkoutBuilder({ me, initial, open, onClose }: { me: Member; ini
   const [picking, setPicking] = useState(!(initial?.items.length));
 
   const results = EXERCISES.filter(
-    (e) => (group === 'tous' || e.group === group) && (me.platine || e.zone !== 'platine') && (`${e.name} ${e.nameEn} ${e.muscles.join(' ')}`.toLowerCase().includes(q.toLowerCase())),
+    (e) => (group === 'tous' || e.group === group) && (`${e.name} ${e.nameEn} ${e.muscles.join(' ')}`.toLowerCase().includes(q.toLowerCase())),
   );
   const add = (id: string) => {
     const ex = EXERCISE_BY_ID[id]!;

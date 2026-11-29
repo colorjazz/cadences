@@ -1,14 +1,14 @@
 # Cadence — entraînement en famille
 
-Application web pour téléphone (Android et iPhone) qui donne à chaque membre de la famille son propre programme pour les machines d’Éconofitness et un aperçu de la progression des autres.
+Application web pour téléphone (Android et iPhone) qui donne à chaque membre de la famille son propre programme sur les machines du gym et un aperçu de la progression des autres.
 
 Elle s’installe sur l’écran d’accueil comme une app, fonctionne sans réseau au gym et synchronise les données de toute la famille avec Firebase.
 
 ## Fonctions
 
-- **Accueil** : calendrier du mois (flamme sur chaque jour où un entraînement est fait), séance du jour avec un bouton Commencer, progression de la semaine.
-- **Programme selon l’objectif** (perte de poids, masse, force, endurance, tonification, santé) et le niveau, planifié sur les jours choisis. Zone Platine pour les membres Platine/Extra.
-- **46 exercices Éconofitness** avec illustration du mouvement, consignes et erreur fréquente.
+- **Accueil** : ligne de la semaine (dépliable en calendrier du mois, flamme sur chaque jour où un entraînement est fait), grande carte de la séance du jour avec le bouton Démarrer, résumé de la semaine.
+- **Programme selon l’objectif** (perte de poids, masse, force, endurance, tonification, santé) et le niveau, planifié sur les jours choisis.
+- **46 exercices sur machines, poulies, haltères et cardio** avec illustration du mouvement, consignes et erreur fréquente.
 - **Invitations** : planifier une séance et inviter des membres ; ils reçoivent la notification sur leur téléphone et acceptent ou déclinent.
 - **Séance guidée** : ressenti avant/après, charges et répétitions, minuterie de repos, écran qui reste allumé, « avec qui ».
 - **Entraînements personnalisés**, **santé** (poids, sommeil, pouls, tension, stress), **badges**, **séries**, **coach IA** (Gemini), **Spotify**.

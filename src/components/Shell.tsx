@@ -1,5 +1,5 @@
 import {
-  Bell, CalendarDays, Check, ChevronDown, Dumbbell, HeartPulse, Home, MoreHorizontal, Music2, Sparkles, Trophy, UserRound, Users, X,
+  Bell, CalendarDays, CalendarPlus, Check, ChevronDown, Dumbbell, HeartPulse, Home, Music2, Play, Plus, Scale, Sparkles, Trophy, UserRound, Users, X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { markAllRead, respondInvitation, setCurrentMember, useApp, useCurrentMember } from '@/lib/store';
@@ -10,6 +10,10 @@ import { formatDistanceToNow, parseISO } from 'date-fns';
 import { frCA } from 'date-fns/locale';
 import { Avatar, Button } from './ui';
 import { Flame } from './visuals';
+import { PlanModal } from './PlanModals';
+import { memberProgram } from '@/lib/program';
+import { todayKey } from '@/lib/utils';
+import type { Member } from '@/lib/types';
 
 const NAV = [
   { id: 'accueil', label: 'Accueil', icon: Home },
@@ -21,14 +25,13 @@ const NAV = [
   { id: 'coach', label: 'Coach IA', icon: Sparkles },
   { id: 'musique', label: 'Musique', icon: Music2 },
 ];
-const MOBILE_MAIN = ['accueil', 'calendrier', 'entrainements', 'famille'];
 
 export function Shell({ children }: { children: ReactNode }) {
   const [page] = useRoute();
   const me = useCurrentMember();
   const state = useApp();
   const stats = useMemo(() => (me ? memberStats(state, me.id) : null), [state, me]);
-  const [more, setMore] = useState(false);
+  const [plus, setPlus] = useState(false);
 
   return (
     <div className="min-h-dvh lg:pl-64">
@@ -58,44 +61,102 @@ export function Shell({ children }: { children: ReactNode }) {
       </aside>
 
       {/* En-tête (mobile) */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-bg/90 px-4 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur lg:hidden">
+      <header className={cn(page === 'seance' && 'hidden', 'sticky top-0 z-30 flex items-center justify-between border-b border-line bg-bg/90 px-4 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur lg:hidden')}>
         <Brand compact />
         <div className="flex items-center gap-1">
-          {stats && (
-            <span className="mr-1 flex items-center gap-1 text-sm font-semibold">
-              <Flame size={18} live={stats.streak > 0} muted={stats.streak === 0} />
-              {stats.streak}
-            </span>
-          )}
           <NotificationBell />
           <ProfileSwitcher compact />
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 lg:pb-12 lg:pt-8">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 lg:pb-12 lg:pt-8">{children}</main>
 
-      {/* Navigation (mobile) */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-        {NAV.filter((n) => MOBILE_MAIN.includes(n.id)).map((n) => (
-          <button key={n.id} onClick={() => navigate(n.id)} className={cn('flex min-h-14 flex-col items-center justify-center gap-1 py-2 text-[10px] font-medium', page === n.id ? 'text-accent' : 'text-muted')}>
-            <n.icon size={20} />
-            {n.label.split(' ')[0]}
+      {/* Navigation du bas (mobile), avec le bouton + au centre */}
+      {page !== 'seance' && <BottomNav page={page ?? 'accueil'} onPlus={() => setPlus(true)} />}
+      {plus && me && <QuickActions me={me} onClose={() => setPlus(false)} />}
+    </div>
+  );
+}
+
+const TABS = [
+  { id: 'accueil', label: 'Accueil', icon: Home, match: ['accueil'] },
+  { id: 'entrainements', label: 'Séances', icon: Dumbbell, match: ['entrainements'] },
+  { id: 'famille', label: 'Famille', icon: Users, match: ['famille'] },
+  { id: 'moi', label: 'Moi', icon: UserRound, match: ['moi', 'profil', 'progres', 'sante', 'coach', 'musique', 'calendrier'] },
+];
+
+function BottomNav({ page, onPlus }: { page: string; onPlus: () => void }) {
+  const tab = (t: (typeof TABS)[number]) => {
+    const active = t.match.includes(page);
+    return (
+      <button key={t.id} onClick={() => navigate(t.id)} className={cn('flex min-h-12 flex-col items-center justify-center gap-1 transition-colors', active ? 'text-accent' : 'text-faint')}>
+        <t.icon size={24} strokeWidth={active ? 2.3 : 2} />
+        <span className={cn('text-[10px]', active ? 'font-bold' : 'font-semibold')}>{t.label}</span>
+      </button>
+    );
+  };
+  return (
+    <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line/90 bg-[#111215]/90 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl lg:hidden">
+      <div className="grid grid-cols-5 items-center">
+        {tab(TABS[0]!)}
+        {tab(TABS[1]!)}
+        <div className="-mt-7 flex justify-center">
+          <button
+            onClick={onPlus}
+            aria-label="Action rapide"
+            className="flex h-14 w-14 items-center justify-center rounded-full border-4 border-bg bg-accent text-accent-ink shadow-lg shadow-accent/30 transition-transform active:scale-90"
+          >
+            <Plus size={28} strokeWidth={2.8} />
           </button>
-        ))}
-        <button onClick={() => setMore(true)} className={cn('flex min-h-14 flex-col items-center justify-center gap-1 py-2 text-[10px] font-medium', !MOBILE_MAIN.includes(page!) ? 'text-accent' : 'text-muted')}>
-          <MoreHorizontal size={20} />
-          Plus
-        </button>
-      </nav>
-      {more && (
-        <div className="fixed inset-0 z-40 bg-black/60 lg:hidden" onClick={() => setMore(false)}>
-          <div className="rise absolute inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] rounded-2xl border border-line bg-surface p-2" onClick={(e) => e.stopPropagation()}>
-            {NAV.filter((n) => !MOBILE_MAIN.includes(n.id)).concat([{ id: 'profil', label: 'Mon profil', icon: UserRound }]).map((n) => (
-              <NavLink key={n.id} {...n} active={page === n.id} onClick={() => setMore(false)} />
-            ))}
-          </div>
         </div>
-      )}
+        {tab(TABS[2]!)}
+        {tab(TABS[3]!)}
+      </div>
+    </nav>
+  );
+}
+
+function QuickActions({ me, onClose }: { me: Member; onClose: () => void }) {
+  const s = useApp();
+  const [plan, setPlan] = useState(false);
+  const today = s.sessions.find((x) => x.memberId === me.id && x.date === todayKey() && x.status === 'planifie');
+  const go = (fn: () => void) => {
+    onClose();
+    fn();
+  };
+  const first = memberProgram(me)[0];
+  const actions = [
+    {
+      icon: Play,
+      title: today ? 'Commencer la séance du jour' : 'Démarrer une séance',
+      body: today ? 'Ton programme d’aujourd’hui' : 'Choisis parmi ton programme ou tes entraînements',
+      run: () => go(() => (today ? navigate(`seance/${today.id}`) : navigate('entrainements'))),
+      strong: true,
+    },
+    { icon: CalendarPlus, title: 'Planifier et inviter', body: 'Une séance à venir, seul ou avec la famille', run: () => setPlan(true) },
+    { icon: Scale, title: 'Noter une mesure', body: 'Poids, sommeil, stress', run: () => go(() => navigate('sante')) },
+    { icon: Sparkles, title: 'Demander au coach IA', body: 'Conseil ou séance sur mesure', run: () => go(() => navigate('coach')) },
+  ];
+  if (plan) return <PlanModal me={me} open templateId={first?.id} onClose={onClose} />;
+  return (
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm lg:hidden" onClick={onClose}>
+      <div className="rise absolute inset-x-0 bottom-0 space-y-4 rounded-t-[2rem] border-t border-line bg-surface p-6 pb-[max(2rem,env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
+        <div className="mx-auto h-1.5 w-12 rounded-full bg-line" />
+        <h3 className="text-center text-base font-extrabold">Action rapide</h3>
+        <div className="grid gap-2.5">
+          {actions.map((a) => (
+            <button key={a.title} onClick={a.run} className="flex items-center gap-3.5 rounded-2xl bg-surface-2 p-4 text-left transition-transform active:scale-[0.98]">
+              <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', a.strong ? 'bg-accent text-accent-ink' : 'bg-bg text-accent')}>
+                <a.icon size={19} />
+              </span>
+              <span>
+                <span className="block text-sm font-bold">{a.title}</span>
+                <span className="block text-xs text-muted">{a.body}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
@@ -105,7 +166,7 @@ function Brand({ compact }: { compact?: boolean }) {
     <button onClick={() => navigate('accueil')} className="flex items-center gap-2.5">
       <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden>
         <rect width="64" height="64" rx="14" fill="#1d212a" />
-        <path d="M14 40h8l5-16 7 22 6-14h10" fill="none" stroke="#f2a33a" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M14 40h8l5-16 7 22 6-14h10" fill="none" stroke="#a3e635" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <span className="text-left leading-tight">
         <span className="block font-display text-[15px] font-bold tracking-tight">Cadence</span>

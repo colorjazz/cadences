@@ -16,7 +16,6 @@ export function MemberForm({ initial, onSubmit, submitLabel, usedColors = [] }: 
     level: 'debutant',
     daysPerWeek: 3,
     preferredDays: DEFAULT_DAYS[3]!,
-    platine: false,
     shareWeight: false,
     ...initial,
   });
@@ -87,7 +86,6 @@ export function MemberForm({ initial, onSubmit, submitLabel, usedColors = [] }: 
       </Field>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Toggle checked={m.platine} onChange={(v) => set('platine', v)} title="Abonnement Platine ou Extra" body="Ajoute la Zone Platine : cages à squat, soulevé de terre, haltères jusqu’à 100 lb." />
         <Toggle checked={m.shareWeight} onChange={(v) => set('shareWeight', v)} title="Partager mon poids" body="Sinon, la famille voit seulement ta progression en pourcentage." />
       </div>
 

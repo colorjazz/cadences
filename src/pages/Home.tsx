@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Scale, X } from 'lucide-react';
+import { ArrowRight, Check, CircleCheck, Clock, Scale, Trophy, X } from 'lucide-react';
 import { useMemo } from 'react';
 import { localInsights } from '@/lib/ai';
 import { BADGES, memberStats } from '@/lib/gamification';
@@ -6,7 +6,8 @@ import { navigate } from '@/lib/router';
 import { respondInvitation, useApp } from '@/lib/store';
 import { templateById } from '@/lib/program';
 import type { Member } from '@/lib/types';
-import { capitalize, fmt, todayKey } from '@/lib/utils';
+import { capitalize, cn, dayKey, fmt, todayKey } from '@/lib/utils';
+import { addDays, startOfWeek } from 'date-fns';
 import { Avatar, Button, Card, ProgressBar, SectionTitle } from '@/components/ui';
 import { BadgeMedal, Flame } from '@/components/visuals';
 import { SessionRow } from '@/components/SessionCard';
@@ -14,12 +15,26 @@ import { HomeCalendar } from '@/components/HomeCalendar';
 import { InstallCard } from '@/components/InstallCard';
 import { InsightList } from '@/components/Insights';
 
+const fmtMinutes = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : `${m} min`);
+
+function BentoCard({ label, icon, tone, onClick, children }: { label: string; icon: React.ReactNode; tone: 'accent' | 'info' | 'none'; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button onClick={onClick} className="flex flex-col justify-between rounded-3xl border border-line bg-surface p-4 text-left transition-transform active:scale-[0.98]">
+      <span className="mb-3 flex w-full items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-muted">{label}</span>
+        <span className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-full', tone === 'accent' && 'bg-accent/20 text-accent', tone === 'info' && 'bg-info/15 text-info')}>{icon}</span>
+      </span>
+      <span className="block w-full">{children}</span>
+    </button>
+  );
+}
+
 export function HomePage({ me }: { me: Member }) {
   const s = useApp();
   const stats = useMemo(() => memberStats(s, me.id), [s, me.id]);
   const today = todayKey();
   const mine = s.sessions.filter((x) => x.memberId === me.id).sort((a, b) => (a.date + (a.time ?? '')).localeCompare(b.date + (b.time ?? '')));
-  const upcoming = mine.filter((x) => x.date > today && x.status === 'planifie').slice(0, 4);
+  const upcoming = mine.filter((x) => x.date > today && x.status === 'planifie').slice(0, 3);
   const invites = s.invitations.filter((i) => i.toId === me.id && i.status === 'en-attente');
   const unlocked = s.unlocked[me.id] ?? {};
   const nextBadge = BADGES.filter((b) => !unlocked[b.id])
@@ -28,13 +43,23 @@ export function HomePage({ me }: { me: Member }) {
   const insights = useMemo(() => localInsights(s, me).slice(0, 2), [s, me]);
   const loggedToday = s.health.some((h) => h.memberId === me.id && h.date === today);
   const hour = new Date().getHours();
+  const weekStart = dayKey(startOfWeek(new Date(), { weekStartsOn: 1 }));
+  const lastWeekStart = dayKey(addDays(startOfWeek(new Date(), { weekStartsOn: 1 }), -7));
+  const minutesBetween = (a: string, b: string) => stats.completed.filter((x) => x.date >= a && x.date < b).reduce((n, x) => n + (x.durationMin ?? 0), 0);
+  const weekMinutes = minutesBetween(weekStart, '9999');
+  const lastWeekMinutes = minutesBetween(lastWeekStart, weekStart);
 
   return (
     <div className="space-y-5">
-      <div>
-        <p className="text-sm text-muted">{capitalize(fmt(new Date(), 'EEEE d MMMM'))}</p>
-        <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">{hour < 12 ? 'Bon matin' : hour < 18 ? 'Bonjour' : 'Bonsoir'}, {me.name}</h1>
-      </div>
+      <header className="flex items-center justify-between gap-3">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-wider text-muted">{capitalize(fmt(new Date(), 'EEEE d MMM'))}</p>
+          <h1 className="mt-0.5 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">{hour < 12 ? 'Bon matin' : hour < 18 ? 'Bonjour' : 'Bonsoir'} {me.name}</h1>
+        </div>
+        <button onClick={() => navigate('progres')} className={cn('flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-bold active:scale-95', stats.streak ? 'border-[#e2572b]/40 bg-[#e2572b]/15 text-[#f5a35c]' : 'border-line bg-surface-2 text-muted')}>
+          <Flame size={16} live={stats.streak > 0} muted={!stats.streak} /> {stats.streak} sem.
+        </button>
+      </header>
 
       {invites.map((inv) => {
         const from = s.members.find((m) => m.id === inv.fromId);
@@ -61,41 +86,24 @@ export function HomePage({ me }: { me: Member }) {
       <HomeCalendar me={me} />
       <InstallCard dismissible />
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Card className="p-4">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-medium uppercase tracking-wider text-faint">Cette semaine</p>
-            <span className="flex items-center gap-1 text-sm font-semibold"><Flame size={18} live={stats.streak > 0} muted={stats.streak === 0} />{stats.streak} sem.</span>
-          </div>
-          <p className="mt-2 font-display text-2xl font-semibold">{stats.weekDone} <span className="text-base font-normal text-muted">/ {stats.weekTarget} séances</span></p>
-          <div className="mt-3 flex gap-1">
-            {Array.from({ length: stats.weekTarget }, (_, i) => (
-              <div key={i} className="h-2 flex-1 rounded-full" style={{ background: i < stats.weekDone ? 'var(--color-accent)' : 'var(--color-surface-2)' }} />
-            ))}
-          </div>
-          <p className="mt-2 text-xs text-muted">{stats.weekDone >= stats.weekTarget ? 'Objectif atteint. La série continue.' : `Encore ${stats.weekTarget - stats.weekDone} pour garder ta série.`}</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs font-medium uppercase tracking-wider text-faint">Niveau {stats.level}</p>
-          <p className="mt-2 font-display text-2xl font-semibold">{stats.xp.toLocaleString('fr-CA')} <span className="text-base font-normal text-muted">XP</span></p>
-          <ProgressBar className="mt-3" value={stats.xp - stats.levelFloor} max={stats.levelCeil - stats.levelFloor} />
-          <p className="mt-2 text-xs text-muted">{(stats.levelCeil - stats.xp).toLocaleString('fr-CA')} XP avant le niveau {stats.level + 1}</p>
-        </Card>
-        <Card className="cursor-pointer p-4 hover:border-faint" onClick={() => navigate('progres')}>
-          <p className="text-xs font-medium uppercase tracking-wider text-faint">Prochain badge</p>
-          {nextBadge ? (
-            <div className="mt-2 flex items-center gap-3">
-              <BadgeMedal badge={nextBadge.b} unlocked={false} size={44} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold">{nextBadge.b.name}</p>
-                <ProgressBar className="mt-2" value={nextBadge.p[0]} max={nextBadge.p[1]} height={6} />
-                <p className="mt-1 text-xs text-muted">{Math.min(nextBadge.p[0], nextBadge.p[1]).toLocaleString('fr-CA')} / {nextBadge.p[1].toLocaleString('fr-CA')}</p>
-              </div>
-            </div>
-          ) : (
-            <p className="mt-2 text-sm text-muted">Tous les badges sont débloqués.</p>
-          )}
-        </Card>
+      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+        <BentoCard label="Objectif sem." icon={<CircleCheck size={16} />} tone="accent" onClick={() => navigate('calendrier')}>
+          <p className="font-display text-2xl font-extrabold">{stats.weekDone} <span className="text-sm font-semibold text-faint">/ {stats.weekTarget} séances</span></p>
+          <ProgressBar className="mt-2.5" value={stats.weekDone} max={stats.weekTarget} />
+        </BentoCard>
+        <BentoCard label="Temps actif" icon={<Clock size={16} />} tone="info" onClick={() => navigate('progres')}>
+          <p className="font-display text-2xl font-extrabold">{fmtMinutes(weekMinutes)}</p>
+          <p className="mt-2 text-xs text-muted">{lastWeekMinutes ? `${weekMinutes >= lastWeekMinutes ? '+' : ''}${Math.round(((weekMinutes - lastWeekMinutes) / lastWeekMinutes) * 100)} % vs sem. dern.` : 'cette semaine'}</p>
+        </BentoCard>
+        <BentoCard label={`Niveau ${stats.level}`} icon={<Trophy size={16} />} tone="accent" onClick={() => navigate('progres')}>
+          <p className="font-display text-2xl font-extrabold">{stats.xp.toLocaleString('fr-CA')} <span className="text-sm font-semibold text-faint">XP</span></p>
+          <ProgressBar className="mt-2.5" value={stats.xp - stats.levelFloor} max={stats.levelCeil - stats.levelFloor} color="#9ba2ae" />
+        </BentoCard>
+        <BentoCard label="Prochain badge" icon={nextBadge ? <BadgeMedal badge={nextBadge.b} unlocked={false} size={22} /> : <Trophy size={16} />} tone="none" onClick={() => navigate('progres')}>
+          <p className="truncate text-sm font-bold">{nextBadge?.b.name ?? 'Tous débloqués'}</p>
+          {nextBadge && <ProgressBar className="mt-2.5" value={nextBadge.p[0]} max={nextBadge.p[1]} color="#9ba2ae" />}
+          {nextBadge && <p className="mt-1.5 text-xs text-muted">{Math.min(nextBadge.p[0], nextBadge.p[1]).toLocaleString('fr-CA')} / {nextBadge.p[1].toLocaleString('fr-CA')}</p>}
+        </BentoCard>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
